@@ -4,6 +4,8 @@ import type { Charge } from './types'
 import {
   carryForward,
   compareMonths,
+  markDone,
+  monthContent,
   monthOf,
   recordMonth,
   snapshotOf,
@@ -221,5 +223,49 @@ describe('compareMonths', () => {
     // Le membre « tiers » n'existe pas dans `base` : aucun des deux calculs ne doit échouer
     expect(compareMonths(base, grown).totalDelta).toBe(6000)
     expect(compareMonths(grown, base).totalDelta).toBe(-6000)
+  })
+})
+
+describe('changements prévus', () => {
+  const planned = { from: '2026-10', amount: 999, frequency: 'monthly', paidFrom: 'joint' } as const
+  const august = () =>
+    recordMonth({ ...sample(), charges: [charge('n', 799, { planned })] }, '2026-08')
+
+  it('s’appliquent au mois dit quand les mois sont reconduits', () => {
+    const data = carryForward(august(), '2026-11')
+    const amounts = sortedMonths(data.history).map((m) => data.history[m]!.charges[0]!.amount)
+    expect(amounts).toEqual([799, 799, 999, 999])
+    expect(data.charges).toEqual([charge('n', 999)])
+  })
+
+  it('ne touchent ni le mois courant ni les données avant l’heure', () => {
+    const data = carryForward(august(), '2026-09')
+    expect(data.charges[0]).toMatchObject({ amount: 799, planned })
+  })
+
+  it('un mois à venir se projette avec eux, sans s’enregistrer', () => {
+    const data = august()
+    expect(monthContent(data, '2026-09').charges).toEqual([charge('n', 799)])
+    expect(monthContent(data, '2026-10').charges).toEqual([charge('n', 999)])
+    expect(sortedMonths(data.history)).toEqual(['2026-08'])
+  })
+})
+
+describe('markDone', () => {
+  const mark = { day: '2026-09-02', amount: 76562 }
+
+  it('marque, survit aux modifications du mois, puis s’annule', () => {
+    const start = recordMonth(sample(), '2026-09')
+    const done = recordMonth(markDone(start, '2026-09', 'lui', mark), '2026-09')
+    expect(done.history['2026-09']!.done).toEqual({ lui: mark })
+    const edited = recordMonth({ ...done, charges: [] }, '2026-09')
+    expect(edited.history['2026-09']!.done).toEqual({ lui: mark })
+    const undone = recordMonth(markDone(done, '2026-09', 'lui', null), '2026-09')
+    expect(undone).toEqual(start)
+  })
+
+  it('ne se reconduit pas au mois suivant', () => {
+    const done = markDone(recordMonth(sample(), '2026-09'), '2026-09', 'lui', mark)
+    expect(carryForward(done, '2026-10').history['2026-10']).not.toHaveProperty('done')
   })
 })

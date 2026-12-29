@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { initialData, type AppData } from '../domain/data'
-import { carryForward, recordMonth } from '../domain/history'
+import { carryForward, markDone, recordMonth } from '../domain/history'
 import { sample } from './fixtures'
 import { migrate, SCHEMA_VERSION, validateData } from './schema'
 import { exportFileName, parseExport, serializeExport } from './transfer'
@@ -359,5 +359,55 @@ describe('historique — export et import', () => {
   it('le nom de clé « __proto__ » est refusé, pas interprété', () => {
     const text = withHistoryFile(() => {}).replace('"2026-08":', '"__proto__":')
     expect(parseExport(text).ok).toBe(false)
+  })
+})
+
+describe('dates, changements prévus et virements faits (v4)', () => {
+  const dated = (): AppData => {
+    const data = sample()
+    const [first, ...rest] = data.charges
+    const loyer = {
+      ...first!,
+      due: '2026-08-31',
+      planned: {
+        from: '2026-10',
+        amount: 150000,
+        frequency: 'monthly',
+        paidFrom: 'joint',
+      } as const,
+    }
+    const saved = recordMonth({ ...data, charges: [loyer, ...rest] }, '2026-08')
+    return markDone(saved, '2026-08', 'lui', { day: '2026-08-02', amount: 76562 })
+  }
+  const datedFile = (edit: (file: Record<string, any>) => void) => {
+    const file = JSON.parse(serializeExport(dated(), exportedAt))
+    edit(file)
+    return JSON.stringify(file)
+  }
+
+  it('fait l’aller-retour', () => {
+    const result = parseExport(datedFile(() => {}))
+    expect(result.ok && result.file.data).toEqual(dated())
+  })
+
+  it('un export v3 reste importable tel quel', () => {
+    const v3 = recordMonth(sample(), '2026-08')
+    const file = { ...JSON.parse(serializeExport(v3, exportedAt)), schemaVersion: 3 }
+    const result = parseExport(JSON.stringify(file))
+    expect(result.ok && result.file.data).toEqual(v3)
+  })
+
+  it.each<[string, (f: Record<string, any>) => void]>([
+    ['un jour impossible', (f) => (f.data.charges[0].due = '2026-02-30')],
+    ['une date vide', (f) => (f.data.charges[0].due = null)],
+    ['un mois prévu invalide', (f) => (f.data.charges[0].planned.from = '2026-13')],
+    ['un montant prévu nul', (f) => (f.data.charges[0].planned.amount = 0)],
+    ['un compte prévu inconnu', (f) => (f.data.charges[0].planned.paidFrom = 'm:zzz')],
+    ['une clé inconnue dans le prévu', (f) => (f.data.charges[0].planned.x = 1)],
+    ['une date fausse dans l’historique', (f) => (f.data.history['2026-08'].charges[0].due = '8')],
+    ['un virement fait sans montant', (f) => delete f.data.history['2026-08'].done.lui.amount],
+    ['un virement fait en texte', (f) => (f.data.history['2026-08'].done.lui = '2026-08-02')],
+  ])('refuse %s', (_, edit) => {
+    expect(parseExport(datedFile(edit)).ok).toBe(false)
   })
 })

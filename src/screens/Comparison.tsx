@@ -1,62 +1,46 @@
 import { Fragment } from 'react'
-import { Redirect } from 'wouter'
-import { compareMonths, sortedMonths, type ChargeField } from '../domain/history'
-import type { Snapshot } from '../domain/data'
+import { compareMonths, monthContent, type ChargeField } from '../domain/history'
+import { addMonths } from '../domain/schedule'
 import { monthlyAmount } from '../domain/split'
 import type { Charge } from '../domain/types'
 import { useI18n } from '../i18n/i18n'
-import { MonthView, useStore } from '../storage/store'
+import { useStore } from '../storage/store'
 import { ArrowRightIcon } from '../ui/icons'
-import { InfoNote } from '../ui/Notes'
-import { SubScreen } from '../ui/Screens'
-import { DetailBody } from './Detail'
-import { TransferBody } from './Transfers'
+import { monthRange } from './months'
 
-/** Un mois figé, en lecture seule : virements, comparaison avec le mois d'avant, détail du calcul. */
-export function HistoryMonth({ month }: { month: string }) {
-  const { t, month: monthName, monthTitle } = useI18n()
-  const { data } = useStore()
-  // Le mois vient de l'adresse : hasOwn écarte « __proto__ » et consorts
-  const snapshot = Object.hasOwn(data.history, month) ? data.history[month] : undefined
-  if (!snapshot) return <Redirect to="/history" replace />
-  const months = sortedMonths(data.history)
-  const previousMonth = months[months.indexOf(month) - 1]
-  const previous = previousMonth === undefined ? undefined : data.history[previousMonth]
-
-  return (
-    <SubScreen
-      title={monthTitle(month)}
-      back="/history"
-      backLabel={t.history.back}
-      className="month"
-    >
-      <MonthView snapshot={snapshot}>
-        {snapshot.carried && <InfoNote>{t.history.carriedNote(monthName(month))}</InfoNote>}
-        <TransferBody level="h2" />
-        {previousMonth === undefined || previous === undefined ? (
-          <p className="detail__intro">{t.history.compare.first}</p>
-        ) : (
-          <Comparison previousMonth={previousMonth} previous={previous} month={snapshot} />
-        )}
-        <div className="stack stack--12">
-          <h2 className="section-title">{t.detail.title}</h2>
-          <DetailBody />
-        </div>
-      </MonthView>
-    </SubScreen>
-  )
+/** Le mois affiché et celui d'avant, chacun avec ce qui y comptait ; null pour le premier mois. */
+function useMonths() {
+  const { all, month, today } = useStore()
+  const previousMonth = addMonths(month, -1)
+  if (previousMonth < monthRange(all, today).first) return null
+  const previous = monthContent(all, previousMonth)
+  return { previousMonth, diff: compareMonths(previous, monthContent(all, month)) }
 }
 
-function Comparison(props: { previousMonth: string; previous: Snapshot; month: Snapshot }) {
+/** « 2 changements depuis décembre », ou null si rien n'a changé. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useChanges(): string | null {
+  const { t, monthName } = useI18n()
+  const months = useMonths()
+  if (!months) return null
+  const { added, removed, changed } = months.diff
+  const n = added.length + removed.length + changed.length
+  return n === 0 ? null : t.month.changes(n, monthName(months.previousMonth))
+}
+
+/** Ce qui a changé dans les charges depuis le mois précédent. */
+export function Comparison() {
   const { t, euros, month: monthName } = useI18n()
-  const { totalDelta, added, removed, changed } = compareMonths(props.previous, props.month)
-  const c = t.history.compare
+  const months = useMonths()
+  if (!months) return null
+  const { totalDelta, added, removed, changed } = months.diff
+  const c = t.compare
   const unchanged = added.length + removed.length + changed.length === 0
 
   return (
     <section className="card card--large stack stack--12" aria-labelledby="compare-title">
       <h2 id="compare-title" className="member-title">
-        {c.title(monthName(props.previousMonth))}
+        {c.title(monthName(months.previousMonth))}
       </h2>
       <div className="between between--baseline detail__line">
         <span>{c.total}</span>

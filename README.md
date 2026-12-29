@@ -7,18 +7,19 @@ Gratuit, sans compte, sans serveur, sans pistage. Les données restent sur l'app
 → [toutcomptefait.xyz](https://toutcomptefait.xyz)
 
 <p>
-  <img src="docs/captures/mobile-clair.webp" width="260" alt="Écran Virements en thème clair : Lui vire 765,62 € et Elle 665,67 € sur le compte joint.">
+  <img src="docs/captures/mobile-clair.webp" width="260" alt="Écran Mois en thème clair, janvier 2027 : Lui vire 765,62 € et Elle 665,67 € sur le compte joint avant le 5, puis les prélèvements jour par jour.">
   <img src="docs/captures/charges-clair.webp" width="260" alt="Écran Charges fixes : les charges regroupées par compte payeur, total 1 628,27 € par mois.">
-  <img src="docs/captures/mobile-sombre.webp" width="260" alt="Écran Virements en thème sombre.">
+  <img src="docs/captures/mobile-sombre.webp" width="260" alt="Écran Mois en thème sombre.">
 </p>
 
-<img src="docs/captures/desktop-clair.webp" alt="Tableau de bord sur ordinateur : virements, répartition, détail du calcul et liste des charges.">
+<img src="docs/captures/desktop-clair.webp" alt="Tableau de bord sur ordinateur : virements du mois, répartition, détail du calcul et prélèvements jour par jour.">
 
 ## Ce que fait l'app
 
 - **Au prorata, pas moitié-moitié.** Chacun participe selon son revenu net ; si un revenu manque ou vaut 0, la répartition passe à 50 / 50 et l'app le dit.
 - **Chaque euro justifié.** Le détail montre la part de chacun, ce qu'il paie déjà depuis son compte, et ce qu'il lui reste à virer.
 - **Charges mensuelles, trimestrielles ou annuelles**, payées depuis le joint ou depuis le compte de l'un des deux.
+- **Mois par mois.** Chaque charge peut avoir sa date : l'app dit avant quel jour virer, ce qui tombe et quand, et montre l'année entière. Un montant peut changer à partir d'un mois choisi.
 - **Remboursement direct** quand l'un paie déjà plus que sa part : il ne vire rien, l'autre vire le joint et le rembourse.
 - **Récap à envoyer** par message, export et import d'un simple fichier JSON.
 - **Hors ligne et installable** (PWA), en français et en anglais, thèmes clair et sombre, du téléphone à l'ordinateur.

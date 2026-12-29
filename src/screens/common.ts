@@ -1,4 +1,4 @@
-import { memberAccount, type AccountRef } from '../domain/types'
+import { memberAccount, type AccountRef, type Charge } from '../domain/types'
 import { useI18n } from '../i18n/i18n'
 import { useStore } from '../storage/store'
 import { at } from '../domain/at'
@@ -36,6 +36,20 @@ export function useAccountTotals() {
     title: a.who === 'joint' ? t.charges.joint : t.charges.accountOf(a.name),
     subtotal: a.who === 'joint' ? split.joint : at(split.paid, a.who),
   }))
+}
+
+/** Ce que change un changement prévu : le montant s'il bouge, sinon la fréquence, sinon le compte. */
+export function useChangeLabel(): (charge: Charge) => string | null {
+  const { t, euros } = useI18n()
+  const accounts = useAccounts()
+  return (charge) => {
+    const { planned } = charge
+    if (!planned) return null
+    if (planned.amount !== charge.amount) return euros(planned.amount)
+    if (planned.frequency !== charge.frequency) return t.form.frequencies[planned.frequency]
+    const account = accounts.find((a) => a.ref === planned.paidFrom)
+    return account?.who === 'joint' ? t.charges.joint : t.charges.accountOf(account?.name ?? '')
+  }
 }
 
 export const insertAt = <T>(items: readonly T[], index: number, item: T): T[] => [

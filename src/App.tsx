@@ -4,15 +4,15 @@ import { I18nProvider, useI18n } from './i18n/i18n'
 import { Categories } from './screens/Categories'
 import { ChargeForm } from './screens/ChargeForm'
 import { Charges } from './screens/Charges'
+import { Dates } from './screens/Dates'
 import { Detail } from './screens/Detail'
-import { History } from './screens/History'
-import { HistoryMonth } from './screens/HistoryMonth'
 import { Household } from './screens/Household'
 import { InstallHint } from './screens/InstallHint'
+import { Month } from './screens/Month'
 import { News } from './screens/News'
 import { Onboarding } from './screens/Onboarding'
 import { Settings } from './screens/Settings'
-import { Transfers } from './screens/Transfers'
+import { Year } from './screens/Year'
 import { StoreProvider, useStore } from './storage/store'
 import { ToastProvider, useToast } from './ui/Toast'
 import { UpdatePrompt } from './ui/UpdatePrompt'
@@ -66,14 +66,18 @@ function Routes() {
 function Screens() {
   return (
     <Switch>
-      <Route path="/" component={Transfers} />
-      <Route path="/detail" component={Detail} />
+      {/* Même forme d'une route à l'autre : passer de mois en mois garde l'écran, et le focus */}
+      <Route path="/">{() => <Month />}</Route>
+      <Route path="/month/:month">{(p) => <Month month={p.month} />}</Route>
+      <Route path="/detail">{() => <Detail />}</Route>
+      <Route path="/month/:month/detail">{(p) => <Detail month={p.month} />}</Route>
+      <Route path="/year">{() => <Year />}</Route>
+      <Route path="/year/:year">{(p) => <Year year={p.year} />}</Route>
+      <Route path="/dates" component={Dates} />
       <Route path="/charges" component={Charges} />
       <Route path="/charges/new">{() => <ChargeForm />}</Route>
       <Route path="/charges/:id">{(p) => <ChargeForm key={p.id} id={p.id} />}</Route>
       <Route path="/household" component={Household} />
-      <Route path="/history" component={History} />
-      <Route path="/history/:month">{(p) => <HistoryMonth month={p.month} />}</Route>
       <Route path="/settings" component={Settings} />
       <Route path="/settings/categories" component={Categories} />
       <Route path="/settings/news" component={News} />

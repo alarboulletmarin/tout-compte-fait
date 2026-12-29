@@ -1,4 +1,5 @@
-import type { AppData, History, Snapshot } from './data'
+import type { AppData, Done, History, Snapshot } from './data'
+import { addMonths, chargesIn, settleCharges } from './schedule'
 import { computeSplit } from './split'
 import type { Charge } from './types'
 
@@ -19,15 +20,10 @@ export const snapshotOf = ({ household, charges, categories }: AppData): Snapsho
   categories,
 })
 
-function nextMonth(key: string): string {
-  const year = Number(key.slice(0, 4))
-  const month = Number(key.slice(5))
-  return month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, '0')}`
-}
-
 /**
  * Comble les mois sans ouverture de l'app, jusqu'à `month` inclus, avec le dernier instantané
- * marqué « reconduit ». Sans historique, le mois reçoit les données actuelles. Ne réécrit rien.
+ * marqué « reconduit ». Un changement prévu s'applique au mois dit, dans les données aussi.
+ * Sans historique, le mois reçoit les données actuelles. Ne réécrit rien.
  */
 export function carryForward(data: AppData, month: string): AppData {
   const [last, latest] =
@@ -37,18 +33,46 @@ export function carryForward(data: AppData, month: string): AppData {
   if (!last || !latest) return { ...data, history: { [month]: snapshotOf(data) } }
   if (last >= month) return data
   const history = { ...data.history }
-  const source = { ...latest, carried: true as const }
-  for (let m = nextMonth(last); m <= month; m = nextMonth(m)) history[m] = source
-  return { ...data, history }
+  const { household, charges, categories } = latest
+  for (let m = addMonths(last, 1); m <= month; m = addMonths(m, 1)) {
+    history[m] = { household, charges: settleCharges(charges, m), categories, carried: true }
+  }
+  return { ...data, charges: settleCharges(data.charges, month), history }
 }
 
 /**
  * À chaque sauvegarde : le mois courant prend l'instantané des données (donc perd « reconduit »).
  * Les mois passés ne sont jamais réécrits ; ceux qui manquent sont reconduits d'abord.
+ * Les virements déjà marqués comme faits le restent.
  */
 export function recordMonth(data: AppData, month: string): AppData {
   const filled = carryForward(data, month)
-  return { ...filled, history: { ...filled.history, [month]: snapshotOf(filled) } }
+  const done = filled.history[month]?.done
+  const snapshot = { ...snapshotOf(filled), ...(done && { done }) }
+  return { ...filled, history: { ...filled.history, [month]: snapshot } }
+}
+
+/** Marque le virement d'un membre comme fait, ou retire la marque (null). */
+export function markDone(
+  data: AppData,
+  month: string,
+  memberId: string,
+  mark: Done | null,
+): AppData {
+  const { done: before = {}, ...snapshot } = data.history[month] ?? snapshotOf(data)
+  const done = Object.fromEntries(Object.entries(before).filter(([id]) => id !== memberId))
+  if (mark) done[memberId] = mark
+  const marked = Object.keys(done).length > 0 ? { ...snapshot, done } : snapshot
+  return { ...data, history: { ...data.history, [month]: marked } }
+}
+
+/**
+ * Le contenu d'un mois avec les seules charges qui y comptent, aux conditions de ce mois.
+ * Mois gardé : son instantané. Mois à venir : une projection des données actuelles.
+ */
+export function monthContent(data: AppData, month: string): Snapshot {
+  const snapshot = data.history[month] ?? snapshotOf(data)
+  return { ...snapshot, charges: chargesIn(snapshot.charges, month) }
 }
 
 /** Les champs d'une charge qui comptent pour une comparaison, dans l'ordre d'affichage. */

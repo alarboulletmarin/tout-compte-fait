@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
 import { Link } from 'wouter'
+import { monthOfDay } from '../domain/schedule'
 import { creditors, debtors, monthlyAmount } from '../domain/split'
 import { memberAccount } from '../domain/types'
 import { useI18n } from '../i18n/i18n'
@@ -7,13 +8,17 @@ import { useStore } from '../storage/store'
 import { ShareIcon } from '../ui/icons'
 import { Shape } from '../ui/Shape'
 import { SplitBar } from '../ui/SplitBar'
-import { useAccountTotals, useNames } from './common'
+import { useNames } from './common'
+import { Comparison } from './Comparison'
 import { CreditorNote } from './CreditorNote'
 import { EqualFallbackNote } from './EqualFallbackNote'
+import { Falls } from './Falls'
+import { MarkDone } from './MarkDone'
+import { useTransferTitle } from './Month'
 import { RecapSheet } from './RecapSheet'
 import { at } from '../domain/at'
 
-/** Virements sur tablette et desktop : virements, répartition, détail et charges d'un coup d'œil. */
+/** Un mois sur tablette et desktop : virements, répartition, détail et prélèvements d'un coup d'œil. */
 export function Dashboard() {
   const [recap, setRecap] = useState(false)
   return (
@@ -24,7 +29,10 @@ export function Dashboard() {
         <EqualFallbackNote />
         <DetailCard />
       </div>
-      <ChargesCard />
+      <div className="dashboard__main">
+        <FallsCard />
+        <Comparison />
+      </div>
       <RecapSheet open={recap} onClose={() => setRecap(false)} />
     </div>
   )
@@ -34,13 +42,14 @@ function TransfersCard({ onRecap }: { onRecap: () => void }) {
   const { t, euros } = useI18n()
   const { split } = useStore()
   const names = useNames()
+  const title = useTransferTitle()
   const negative = split.reimbursements.length > 0
 
   return (
     <section className="card card--dash" aria-labelledby="dash-transfers">
-      <h1 id="dash-transfers" className="card__title">
-        {negative ? t.transfers.titleNegative : t.transfers.title}
-      </h1>
+      <h2 id="dash-transfers" className="card__title">
+        {title}
+      </h2>
       {negative ? (
         <>
           {creditors(split).map((to) => (
@@ -72,6 +81,7 @@ function TransfersCard({ onRecap }: { onRecap: () => void }) {
                     <span className="num transfer__amount--sub">{euros(r.amount)}</span>
                   </div>
                 ))}
+              <MarkDone index={from} />
             </Fragment>
           ))}
           {creditors(split).map((to) => (
@@ -80,12 +90,15 @@ function TransfersCard({ onRecap }: { onRecap: () => void }) {
         </>
       ) : (
         names.map((name, i) => (
-          <div key={i} className="transfer">
-            <span className="transfer__who">
-              <Shape of={i} />
-              {name}
-            </span>
-            <span className="num dashboard__amount">{euros(at(split.toJoint, i))}</span>
+          <div key={i} className="stack stack--6">
+            <div className="transfer">
+              <span className="transfer__who">
+                <Shape of={i} />
+                {name}
+              </span>
+              <span className="num dashboard__amount">{euros(at(split.toJoint, i))}</span>
+            </div>
+            <MarkDone index={i} />
           </div>
         ))
       )}
@@ -113,7 +126,7 @@ function SplitCard() {
 
 function DetailCard() {
   const { t, euros } = useI18n()
-  const { data, split } = useStore()
+  const { data, charges, split } = useStore()
   const names = useNames()
   return (
     <section className="card card--dash" aria-labelledby="dash-detail">
@@ -131,7 +144,7 @@ function DetailCard() {
               <span>{t.detail.share}</span>
               <span className="num">{euros(at(split.due, i))}</span>
             </div>
-            {data.charges
+            {charges
               .filter((c) => c.paidFrom === memberAccount(member.id))
               .map((c) => (
                 <div key={c.id} className="between dashboard__line dashboard__line--muted">
@@ -158,48 +171,18 @@ function DetailCard() {
   )
 }
 
-function ChargesCard() {
-  const { t, euros } = useI18n()
-  const { data, split } = useStore()
-  const accounts = useAccountTotals()
-
+function FallsCard() {
+  const { t } = useI18n()
+  const { month, today } = useStore()
   return (
-    <section className="card card--dash" aria-labelledby="dash-charges">
-      <div className="between">
-        <h2 id="dash-charges" className="card__title">
-          {t.charges.kicker}
-        </h2>
-        <Link href="/charges/new" className="button-outline">
+    <section className="card card--dash" aria-labelledby="falls-title">
+      <Falls />
+      {month === monthOfDay(today) && (
+        <Link href="/charges/new" className="button-outline button-outline--center">
           <span aria-hidden="true">+</span>
-          {t.charges.add}
+          {t.transfers.emptyAdd}
         </Link>
-      </div>
-      <div className="num dashboard__total">{euros(split.total)}</div>
-      {accounts.map(({ ref, who, title, subtotal }) => {
-        const charges = data.charges.filter((c) => c.paidFrom === ref)
-        if (charges.length === 0) return null
-        return (
-          <div key={ref} className="stack stack--4">
-            <div className="between dashboard__account">
-              <span className="dashboard__account-name">
-                <Shape of={who} />
-                {title}
-              </span>
-              <span className="num dashboard__subtotal">{euros(subtotal)}</span>
-            </div>
-            <ul className="dashboard__rows">
-              {charges.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/charges/${c.id}`} className="dashboard__row">
-                    <span>{c.label}</span>
-                    <span className="num">{euros(monthlyAmount(c))}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )
-      })}
+      )}
     </section>
   )
 }

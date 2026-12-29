@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'wouter'
 import { useI18n } from '../i18n/i18n'
-import { ChargesIcon, HistoryIcon, HouseholdIcon, SettingsIcon, TransfersIcon } from './icons'
+import { ChargesIcon, HouseholdIcon, MonthIcon, SettingsIcon, YearIcon } from './icons'
 
 export function Nav() {
   const { t } = useI18n()
   const [location] = useLocation()
   const tabs: [string, string, ReactNode][] = [
-    ['/', t.nav.transfers, <TransfersIcon key="i" />],
+    ['/', t.nav.month, <MonthIcon key="i" />],
+    ['/year', t.nav.year, <YearIcon key="i" />],
     ['/charges', t.nav.charges, <ChargesIcon key="i" />],
     ['/household', t.nav.household, <HouseholdIcon key="i" />],
-    ['/history', t.nav.history, <HistoryIcon key="i" />],
     ['/settings', t.nav.settings, <SettingsIcon key="i" />],
   ]
   return (
@@ -18,7 +18,7 @@ export function Nav() {
       {/* Barre latérale sur grand écran seulement */}
       <div className="nav__brand">{t.brand}</div>
       {tabs.map(([href, label, icon]) => {
-        const current = href === '/' ? location === '/' : location.startsWith(href)
+        const current = href === '/' ? /^\/($|month\/)/.test(location) : location.startsWith(href)
         return (
           <Link
             key={href}

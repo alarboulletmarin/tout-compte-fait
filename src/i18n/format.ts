@@ -66,3 +66,41 @@ export function formatMonth(key: string, locale: Locale): string {
     new Date(Number(key.slice(0, 4)), Number(key.slice(5)) - 1, 1),
   )
 }
+
+const localDate = (day: string) =>
+  new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10) || 1))
+
+/** Mois seul (« janvier »), ou abrégé (« janv. »), d'une clé « AAAA-MM ». */
+export const formatMonthName = (key: string, locale: Locale, style: 'long' | 'short' = 'long') =>
+  new Intl.DateTimeFormat(locale, { month: style }).format(localDate(key))
+
+const DAY_STYLES = {
+  /** « 5 janvier » */
+  short: { day: 'numeric', month: 'long' },
+  /** « lundi 5 janvier » */
+  week: { weekday: 'long', day: 'numeric', month: 'long' },
+  /** « lundi 5 » */
+  weekday: { weekday: 'long', day: 'numeric' },
+  /** « 5 janvier 2027 » */
+  full: { day: 'numeric', month: 'long', year: 'numeric' },
+} satisfies Record<string, Intl.DateTimeFormatOptions>
+
+export type DayStyle = keyof typeof DAY_STYLES
+
+/** Un jour « AAAA-MM-JJ », à la date locale ; en français, le premier s'écrit « 1er ». */
+export function formatDay(day: string, locale: Locale, style: DayStyle = 'short'): string {
+  if (locale === 'en-GB' && style === 'weekday') {
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(localDate(day))
+    return `${weekday} ${Number(day.slice(8))}`
+  }
+  const text = new Intl.DateTimeFormat(locale, DAY_STYLES[style]).format(localDate(day))
+  return locale === 'fr-FR'
+    ? text.replace(/(^| )1( |$)/, (_, before: string, after: string) => `${before}1er${after}`)
+    : text
+}
+
+// Un montant tel que formatEuros l'écrit : « 1 431,29 € » ou « €1,431.29 »
+const AMOUNT = /(€\d{1,3}(?:,\d{3})*\.\d{2}|\d{1,3}(?:\u00a0\d{3})*,\d{2}\u00a0€)/
+
+/** Découpe un texte : les morceaux d'indice impair sont ses montants. */
+export const splitAmounts = (text: string): string[] => text.split(AMOUNT)

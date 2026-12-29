@@ -5,6 +5,8 @@ const chargesCount = (n: number) =>
 
 const list = new Intl.ListFormat('fr', { style: 'long', type: 'conjunction' })
 
+const nth = (day: number) => (day === 1 ? '1er' : String(day))
+
 export const fr = {
   brand: 'Tout Compte Fait',
   /** « Alex, Sam et Robin » */
@@ -51,10 +53,10 @@ export const fr = {
 
   nav: {
     label: 'Navigation principale',
-    transfers: 'Virements',
+    month: 'Mois',
     charges: 'Charges',
     household: 'Foyer',
-    history: 'Historique',
+    year: 'Année',
     settings: 'Réglages',
     local: 'Données sur cet appareil',
   },
@@ -65,15 +67,8 @@ export const fr = {
   },
 
   transfers: {
-    kicker: 'Chaque mois',
-    title: 'À virer sur le compte joint',
-    total: (joint: string) => `${joint} au total, soit les charges du compte joint`,
     split: 'Répartition au prorata',
-    fixedPerMonth: 'Charges fixes / mois',
-    paidDirect: 'Payé en direct',
-    fromPersonal: 'depuis les comptes perso',
     seeDetail: 'Voir le détail du calcul',
-    titleNegative: "Ce qu'il faut virer",
     nothing: 'Rien à virer',
     alreadyMore: (name: string) => `${name} paie déjà plus que sa part depuis son compte.`,
     onJoint: 'sur le joint',
@@ -101,37 +96,93 @@ export const fr = {
     directly: (name: string) => `À ${name}, directement`,
   },
 
-  history: {
-    kicker: 'Mois par mois',
-    lead: "Chaque mois est gardé tel qu'il était.",
-    current: 'Ce mois-ci',
-    carried: 'Reconduit',
-    totalLabel: 'Charges fixes par mois : ',
-    emptyTitle: "Un seul mois pour l'instant",
-    emptyText:
-      "L'historique se remplit tout seul : chaque mois où vous ouvrez l'app est gardé tel quel, et un mois sans ouverture reprend les charges du précédent. Le mois prochain, vous verrez ce qui a changé.",
-    back: "Retour à l'historique",
+  month: {
+    now: 'Ce mois-ci',
+    planned: 'Prévu',
+    kept: 'Gardé tel quel',
+    previous: 'Mois précédent',
+    next: 'Mois suivant',
+    backToNow: 'Revenir à ce mois-ci',
+    toTransfer: (before: string | null) =>
+      before ? `À virer sur le joint avant le ${before}` : 'À virer sur le compte joint',
+    toTransferNegative: (before: string | null) =>
+      before ? `Ce qu'il faut virer avant le ${before}` : "Ce qu'il faut virer",
+    allDone: (month: string) => `Tout est viré pour ${month}`,
+    past: (month: string) => `Virements de ${month}`.replace(/de (?=[ao])/, "d'"),
+    mark: 'Marquer comme viré',
+    markOf: (name: string) => `Marquer comme viré : ${name}`,
+    done: (day: string) => `Viré le ${day}`,
+    /** Le montant a changé depuis le virement. */
+    doneOther: (amount: string, day: string) => `${amount} virés le ${day}`,
+    undoOf: (name: string, done: string) => `${name} : ${done}. Annuler`,
+    falls: (month: string) => `Ce qui tombe en ${month}`,
+    nothingFalls: 'Aucun prélèvement connu ce mois-ci.',
+    passed: 'passé',
+    today: (day: string) => `Aujourd'hui, ${day}`,
+    noDay: 'sans date',
+    fallsReady: (items: readonly string[]) =>
+      `${list.format(items)} : déjà mis de côté sur le joint, mois après mois. Vos virements ne changent pas.`,
+    fallsShort: (label: string, saved: string, since: string, missing: string) =>
+      `${label} : ${saved} mis de côté par vos virements depuis ${since}. Il peut manquer ${missing} sur le joint.`,
+    waiting: (amount: string, items: readonly string[]) =>
+      `${amount} de vos virements sont mis de côté pour plus tard : ${items.join(', ')}.`,
+    waitingItem: (label: string, month: string | null) =>
+      month ? `${label} (${month})` : `${label} (sans date)`,
+    undated: (n: number) =>
+      n === 1
+        ? 'Dire quand tombe la charge sans date'
+        : `Dire quand tombent ${n} charges sans date`,
+    changes: (n: number, previous: string) =>
+      `${n === 1 ? '1 changement' : `${n} changements`} depuis ${previous}`,
     carriedNote: (month: string) =>
-      `Mois reconduit : l'app n'a pas été ouverte en ${month}. Les charges du mois précédent sont reprises telles quelles.`,
-    compare: {
-      title: (previous: string) => `Par rapport à ${previous}`,
-      first: "Premier mois de l'historique : rien à comparer.",
-      total: 'Charges fixes par mois',
-      same: 'Inchangé',
-      nothing: 'Aucune charge ajoutée, retirée ni modifiée.',
-      added: 'Ajoutées',
-      removed: 'Retirées',
-      changed: 'Modifiées',
-      fields: {
-        label: 'libellé',
-        amount: 'montant',
-        frequency: 'fréquence',
-        account: 'compte',
-        category: 'catégorie',
-      },
-      changedFields: (fields: readonly string[]) => `Modifié : ${list.format(fields)}`,
-      becomes: 'devient',
+      `Mois reconduit : l'app n'a pas été ouverte en ${month}. Les charges du mois précédent sont reprises.`,
+  },
+
+  compare: {
+    title: (previous: string) => `Par rapport à ${previous}`,
+    total: 'Charges fixes par mois',
+    same: 'Inchangé',
+    nothing: 'Aucune charge ajoutée, retirée ni modifiée.',
+    added: 'Ajoutées',
+    removed: 'Retirées',
+    changed: 'Modifiées',
+    fields: {
+      label: 'libellé',
+      amount: 'montant',
+      frequency: 'fréquence',
+      account: 'compte',
+      category: 'catégorie',
     },
+    changedFields: (fields: readonly string[]) => `Modifié : ${list.format(fields)}`,
+    becomes: 'devient',
+  },
+
+  year: {
+    kicker: 'Mois par mois',
+    previous: 'Année précédente',
+    next: 'Année suivante',
+    monthly: 'Vous virez chaque mois sur le joint',
+    steady: "Le même montant toute l'année, même quand un mois est plus chargé.",
+    steps: (items: readonly string[]) => `${items.join(', ')}.`,
+    step: (amount: string, month: string) => `${amount} dès ${month}`,
+    falls: 'Ce qui tombe, tous comptes confondus',
+    total: "Sur l'année",
+    totalSince: (month: string) => `Depuis ${month}`,
+  },
+
+  dates: {
+    title: 'Quand tombent vos charges\u00a0?',
+    intro: 'Le jour du prélèvement suffit. Laissez vides celles que vous ne connaissez pas.',
+    on: 'le',
+    dayOf: (label: string) => `${label} : jour du prélèvement`,
+    monthOf: (label: string) => `${label} : mois du prochain prélèvement`,
+    month: 'Mois',
+    left: (n: number) =>
+      n === 0
+        ? 'Toutes vos charges ont leur date.'
+        : `${n === 1 ? '1 charge reste' : `${n} charges restent`} sans date : vos virements n'en dépendent pas.`,
+    finish: 'Voir mon mois',
+    later: 'Plus tard',
   },
 
   onboarding: {
@@ -172,10 +223,17 @@ export const fr = {
     selection: (count: number, total: string) =>
       `${count === 1 ? '1 charge' : `${count} charges`} · ${total} par mois`,
     noCategory: 'Sans catégorie',
-    frequency: { monthly: 'mensuel', quarterly: 'trimestriel', yearly: 'annuel' } satisfies Record<
-      Frequency,
-      string
-    >,
+    /** Sans date. */
+    every: {
+      monthly: 'chaque mois',
+      quarterly: 'tous les 3 mois',
+      yearly: 'une fois par an',
+    } satisfies Record<Frequency, string>,
+    everyMonthOn: (day: number) => `le ${nth(day)} de chaque mois`,
+    nextOn: (amount: string, day: string) => `${amount} le ${day}`,
+    notDated: (amount: string, every: string) => `${amount} ${every}`,
+    startsIn: (month: string) => `à partir de ${month}`.replace(/de (?=[ao])/, "d'"),
+    becomes: (what: string, month: string) => `${what} dès ${month}`,
     per: { monthly: 'mois', quarterly: 'trimestre', yearly: 'an' } satisfies Record<
       Frequency,
       string
@@ -206,10 +264,42 @@ export const fr = {
     category: 'Catégorie',
     newCategory: '+ Nouvelle catégorie…',
     newCategoryName: 'Nom de la nouvelle catégorie',
-    monthlyEquivalent: 'Équivalent mensuel',
+    next: 'Prochain prélèvement',
+    pickDate: 'Choisir une date',
+    clearDate: 'Retirer la date',
+    noDate:
+      "Facultatif. Sans date, la charge compte dans vos virements, mais n'apparaît pas au bon jour du mois.",
+    thenMonthly: (day: number) => `Puis le ${nth(day)} de chaque mois.`,
+    thenQuarterly: (days: readonly string[]) =>
+      `Puis ${days.map((d) => `le ${d}`).join(', ')}, et ainsi de suite.`,
+    thenYearly: (day: string) => `Puis le ${day} de chaque année.`,
+    startsIn: (month: string) => `Comptera dans vos virements dès ${month}.`,
+    shortfall: (missing: string) =>
+      `La première fois, il manquera ${missing} sur le joint : vos virements n'auront pas eu le temps de tout mettre de côté.`,
+    monthlyEquivalent: 'Dans vos virements, chaque mois',
+    plannedChange: 'Changement prévu',
+    cancelPlanned: 'Annuler ce changement',
     add: 'Ajouter la charge',
     save: 'Enregistrer',
     delete: 'Supprimer la charge',
+  },
+
+  terms: {
+    titleAmount: (label: string, amount: string) => `${label} passe à ${amount}`,
+    title: (label: string) => `${label} change`,
+    question: 'À partir de quand ?',
+    insteadOf: (amount: string) => `Au lieu de ${amount}. À partir de quand ?`,
+    later: 'Plus tard',
+    firstMonth: 'Premier mois concerné',
+    impact: (month: string) => `Virements vers le joint, dès ${month}`,
+    alreadyDone: (name: string, amount: string, month: string) =>
+      `${name} a déjà viré ${amount} pour ${month} : ce virement reste marqué comme fait.`,
+    nowNote: 'Vos virements de ce mois-ci changent tout de suite.',
+    laterNote: (label: string) =>
+      `D'ici là, rien ne change pour ${label}, et vos virements ne bougent pas.`,
+    confirm: (month: string) => `Changer dès ${month}`,
+    cancel: 'Annuler',
+    saved: (label: string, month: string) => `${label} changera en ${month}`,
   },
 
   deletion: {
@@ -338,7 +428,8 @@ export const fr = {
   recap: {
     open: 'Envoyer le récap',
     title: 'Envoyer le récap',
-    heading: 'Tout Compte Fait · chaque mois',
+    heading: (month: string) => `Tout Compte Fait · ${month}`,
+    before: (day: string) => `À virer avant le ${day}`,
     line: (name: string, what: string) => `${name} : ${what}`,
     nothing: 'rien à virer',
     onJoint: (amount: string) => `${amount} sur le joint`,

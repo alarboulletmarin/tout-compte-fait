@@ -1,10 +1,20 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { Redirect, useLocation, useSearch } from 'wouter'
 import { findCategoryByName } from '../domain/data'
+import {
+  addMonths,
+  anchorDue,
+  changeTerms,
+  chargesIn,
+  firstShortfall,
+  nextOccurrence,
+  sameTerms,
+} from '../domain/schedule'
 import { computeSplit, MONTHS } from '../domain/split'
-import type { AccountRef, Charge, Frequency } from '../domain/types'
+import type { AccountRef, Charge, ChargeTerms, Day, Frequency } from '../domain/types'
 import { useI18n } from '../i18n/i18n'
 import { useStore } from '../storage/store'
+import { Amounts } from '../ui/Amounts'
 import { TrashIcon } from '../ui/icons'
 import { Impact } from '../ui/Impact'
 import { FieldError } from '../ui/Notes'
@@ -12,7 +22,9 @@ import { FormHeader } from '../ui/Screens'
 import { Shape } from '../ui/Shape'
 import { Sheet } from '../ui/Sheet'
 import { useToast } from '../ui/Toast'
-import { insertAt, useAccounts, useNames } from './common'
+import { insertAt, useAccounts, useChangeLabel, useNames } from './common'
+import { DateField } from './DateField'
+import { TermsSheet } from './TermsSheet'
 import { at } from '../domain/at'
 
 // Valeur de l'option qui ouvre la saisie d'une nouvelle catégorie
@@ -30,8 +42,9 @@ export function ChargeForm({ id }: { id?: string }) {
 }
 
 function Form({ existing }: { existing?: Charge }) {
-  const { t, euros, parse } = useI18n()
-  const { data, update } = useStore()
+  const { t, euros, parse, monthName } = useI18n()
+  const { data, today, month, update } = useStore()
+  const toast = useToast()
   // Exemple choisi dans la liste vide : libellé et catégorie pré-remplis
   const example = t.examples[Number(new URLSearchParams(useSearch()).get('example') ?? -1)]
   const exampleCategory = data.categories.some((c) => c.id === example?.categoryId)
@@ -48,7 +61,11 @@ function Form({ existing }: { existing?: Charge }) {
   const [frequency, setFrequency] = useState<Frequency>(existing?.frequency ?? 'monthly')
   const [paidFrom, setPaidFrom] = useState<AccountRef>(existing?.paidFrom ?? 'joint')
   const [categoryId, setCategoryId] = useState(existing ? existing.categoryId : exampleCategory)
+  const shownNext = (existing && nextOccurrence(existing, today)) ?? ''
+  const [next, setNext] = useState<Day | ''>(shownNext)
   const [deleting, setDeleting] = useState(false)
+  // Le changement en attente de son mois : la feuille « À partir de quand ? » est ouverte
+  const [asking, setAsking] = useState<Charge | null>(null)
   // Les erreurs n'apparaissent qu'après une première tentative, puis suivent la saisie
   const [submitted, setSubmitted] = useState(false)
 
@@ -56,6 +73,34 @@ function Form({ existing }: { existing?: Charge }) {
   const valid = amount !== null && amount > 0
   const amountError = submitted && !valid
   const labelError = submitted && !label.trim()
+
+  // Date laissée telle quelle : on garde celle d'origine, qui sait qu'un 28 février est un 31
+  const untouched = existing && next === shownNext && frequency === existing.frequency
+  const due = untouched ? existing.due : next ? anchorDue(next, frequency, today) : undefined
+  const terms: ChargeTerms = { amount: amount ?? 0, frequency, paidFrom, ...(due && { due }) }
+  // Le manque du premier prélèvement ne se dit qu'à l'ajout, quand on peut encore s'organiser
+  const shortfall =
+    !existing && next && valid && paidFrom === 'joint' ? firstShortfall(terms, next, month) : 0
+
+  /** `from` null : le changement compte tout de suite. */
+  function save(charge: Charge, from: string | null) {
+    update((d) => ({
+      ...d,
+      charges: existing
+        ? d.charges.map((c) =>
+            c.id === charge.id
+              ? changeTerms(
+                  { ...c, label: charge.label, categoryId: charge.categoryId },
+                  terms,
+                  from,
+                )
+              : c,
+          )
+        : [...d.charges, charge],
+    }))
+    navigate('/charges', { replace: true })
+    if (from) toast({ message: t.terms.saved(charge.label, monthName(from)) })
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -65,18 +110,13 @@ function Form({ existing }: { existing?: Charge }) {
     const charge: Charge = {
       id: existing?.id ?? crypto.randomUUID(),
       label: label.trim(),
-      amount,
-      frequency,
-      paidFrom,
       categoryId,
+      ...terms,
     }
-    update((d) => ({
-      ...d,
-      charges: existing
-        ? d.charges.map((c) => (c.id === charge.id ? charge : c))
-        : [...d.charges, charge],
-    }))
-    navigate('/charges', { replace: true })
+    // Une charge ajoutée ce mois-ci se corrige sans question : elle n'a encore compté nulle part ailleurs
+    const known = data.history[addMonths(month, -1)]?.charges.some((c) => c.id === charge.id)
+    if (existing && known && !sameTerms(existing, charge)) return setAsking(charge)
+    save(charge, null)
   }
 
   return (
@@ -143,6 +183,14 @@ function Form({ existing }: { existing?: Charge }) {
             </div>
           </fieldset>
 
+          <DateField
+            id={`${ids}-next`}
+            value={next}
+            onChange={setNext}
+            terms={terms}
+            shortfall={shortfall}
+          />
+
           {accounts.length > MAX_SEGMENTS ? (
             // Trop de comptes pour des boutons : liste native
             <div className="field">
@@ -190,10 +238,12 @@ function Form({ existing }: { existing?: Charge }) {
           </div>
         </div>
 
+        {existing?.planned && <PlannedChange charge={existing} />}
+
         <div className={`charge-form__foot${existing ? ' charge-form__foot--edit' : ''}`}>
           <div className="between caption-13">
             <span>{t.form.monthlyEquivalent}</span>
-            <span className="num">
+            <span className="num charge-form__monthly">
               {valid ? euros(Math.round(amount / MONTHS[frequency])) : '–'}
             </span>
           </div>
@@ -213,10 +263,54 @@ function Form({ existing }: { existing?: Charge }) {
         </div>
       </main>
 
+      {existing && asking && (
+        <TermsSheet
+          before={existing}
+          after={asking}
+          onClose={() => setAsking(null)}
+          onConfirm={(from) => save(asking, from > month ? from : null)}
+        />
+      )}
       {existing && (
         <DeleteSheet charge={existing} open={deleting} onClose={() => setDeleting(false)} />
       )}
     </form>
+  )
+}
+
+/** Un changement déjà prévu pour cette charge, et de quoi y renoncer. */
+function PlannedChange({ charge }: { charge: Charge }) {
+  const { t, month } = useI18n()
+  const { update } = useStore()
+  const label = useChangeLabel()(charge)
+  const { planned } = charge
+  if (!planned || !label) return null
+  return (
+    <div className="card planned">
+      <div className="stack">
+        <span className="caption">{t.form.plannedChange}</span>
+        <span>
+          <Amounts>{t.charges.becomes(label, month(planned.from))}</Amounts>
+        </span>
+      </div>
+      <button
+        type="button"
+        className="button-link planned__cancel"
+        onClick={() =>
+          update((d) => ({
+            ...d,
+            charges: d.charges.map((c) => {
+              if (c.id !== charge.id) return c
+              const kept = { ...c }
+              delete kept.planned
+              return kept
+            }),
+          }))
+        }
+      >
+        {t.form.cancelPlanned}
+      </button>
+    </div>
   )
 }
 
@@ -289,14 +383,14 @@ function CategoryField(props: {
 
 function DeleteSheet(props: { charge: Charge; open: boolean; onClose: () => void }) {
   const { t, euros } = useI18n()
-  const { data, split, update } = useStore()
+  const { data, month, split, update } = useStore()
   const names = useNames()
   const [, navigate] = useLocation()
   const toast = useToast()
   const { charge } = props
 
   const remaining = data.charges.filter((c) => c.id !== charge.id)
-  const after = computeSplit(data.household, remaining)
+  const after = computeSplit(data.household, chargesIn(remaining, month))
   const payer = useAccounts().find((a) => a.ref === charge.paidFrom)
   const account =
     payer?.who === 'joint' ? t.deletion.jointAccount : t.deletion.memberAccount(payer?.name ?? '')

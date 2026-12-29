@@ -4,6 +4,11 @@ const billsCount = (n: number) => (n === 0 ? 'No bills' : n === 1 ? '1 bill' : `
 
 const list = new Intl.ListFormat('en-GB', { style: 'long', type: 'conjunction' })
 
+const nth = (day: number) => {
+  const rule = new Intl.PluralRules('en-GB', { type: 'ordinal' }).select(day)
+  return `${day}${{ one: 'st', two: 'nd', few: 'rd', zero: 'th', many: 'th', other: 'th' }[rule]}`
+}
+
 // Libellés anglais de la maquette MainEN : « bills » pour les charges fixes
 export const en: Messages = {
   brand: 'Tout Compte Fait',
@@ -48,10 +53,10 @@ export const en: Messages = {
 
   nav: {
     label: 'Main navigation',
-    transfers: 'Transfers',
+    month: 'Month',
     charges: 'Bills',
     household: 'Household',
-    history: 'History',
+    year: 'Year',
     settings: 'Settings',
     local: 'Data on this device',
   },
@@ -62,15 +67,8 @@ export const en: Messages = {
   },
 
   transfers: {
-    kicker: 'Every month',
-    title: 'To transfer to the joint account',
-    total: (joint: string) => `${joint} in total, covering the joint account's bills`,
     split: 'Split by income',
-    fixedPerMonth: 'Fixed bills / month',
-    paidDirect: 'Paid directly',
-    fromPersonal: 'from personal accounts',
     seeDetail: "See how it's calculated",
-    titleNegative: 'What to transfer',
     nothing: 'Nothing to transfer',
     alreadyMore: (name: string) => `${name} already pays more than their share from their account.`,
     onJoint: 'to the joint account',
@@ -97,37 +95,92 @@ export const en: Messages = {
     directly: (name: string) => `To ${name}, directly`,
   },
 
-  history: {
-    kicker: 'Month by month',
-    lead: 'Every month is kept as it was.',
-    current: 'This month',
-    carried: 'Carried over',
-    totalLabel: 'Fixed bills per month: ',
-    emptyTitle: 'Only one month so far',
-    emptyText:
-      "History fills itself: every month you open the app is kept as it was, and a month you skipped reuses the bills of the one before. Next month, you'll see what changed.",
-    back: 'Back to history',
+  month: {
+    now: 'This month',
+    planned: 'Planned',
+    kept: 'Kept as it was',
+    previous: 'Previous month',
+    next: 'Next month',
+    backToNow: 'Back to this month',
+    toTransfer: (before: string | null) =>
+      before
+        ? `To transfer to the joint account before ${before}`
+        : 'To transfer to the joint account',
+    toTransferNegative: (before: string | null) =>
+      before ? `What to transfer before ${before}` : 'What to transfer',
+    allDone: (month: string) => `Everything is transferred for ${month}`,
+    past: (month: string) => `${month} transfers`,
+    mark: 'Mark as transferred',
+    markOf: (name: string) => `Mark as transferred: ${name}`,
+    done: (day: string) => `Transferred on ${day}`,
+    doneOther: (amount: string, day: string) => `${amount} transferred on ${day}`,
+    undoOf: (name: string, done: string) => `${name}: ${done}. Undo`,
+    falls: (month: string) => `What's due in ${month}`,
+    nothingFalls: 'No known payment this month.',
+    passed: 'passed',
+    today: (day: string) => `Today, ${day}`,
+    noDay: 'no date',
+    fallsReady: (items: readonly string[]) =>
+      `${list.format(items)}: already set aside on the joint account, month after month. Your transfers don't change.`,
+    fallsShort: (label: string, saved: string, since: string, missing: string) =>
+      `${label}: ${saved} set aside by your transfers since ${since}. The joint account may be ${missing} short.`,
+    waiting: (amount: string, items: readonly string[]) =>
+      `${amount} of your transfers is set aside for later: ${items.join(', ')}.`,
+    waitingItem: (label: string, month: string | null) =>
+      month ? `${label} (${month})` : `${label} (no date)`,
+    undated: (n: number) =>
+      n === 1 ? 'Say when the undated bill is due' : `Say when ${n} undated bills are due`,
+    changes: (n: number, previous: string) =>
+      `${n === 1 ? '1 change' : `${n} changes`} since ${previous}`,
     carriedNote: (month: string) =>
-      `Carried-over month: the app wasn't opened in ${month}. The previous month's bills are reused as they were.`,
-    compare: {
-      title: (previous: string) => `Compared with ${previous}`,
-      first: 'First month in the history: nothing to compare.',
-      total: 'Fixed bills per month',
-      same: 'Unchanged',
-      nothing: 'No bill added, removed or changed.',
-      added: 'Added',
-      removed: 'Removed',
-      changed: 'Changed',
-      fields: {
-        label: 'name',
-        amount: 'amount',
-        frequency: 'frequency',
-        account: 'account',
-        category: 'category',
-      },
-      changedFields: (fields: readonly string[]) => `Changed: ${list.format(fields)}`,
-      becomes: 'becomes',
+      `Carried-over month: the app wasn't opened in ${month}. The previous month's bills are reused.`,
+  },
+
+  compare: {
+    title: (previous: string) => `Compared with ${previous}`,
+    total: 'Fixed bills per month',
+    same: 'Unchanged',
+    nothing: 'No bill added, removed or changed.',
+    added: 'Added',
+    removed: 'Removed',
+    changed: 'Changed',
+    fields: {
+      label: 'name',
+      amount: 'amount',
+      frequency: 'frequency',
+      account: 'account',
+      category: 'category',
     },
+    changedFields: (fields: readonly string[]) => `Changed: ${list.format(fields)}`,
+    becomes: 'becomes',
+  },
+
+  year: {
+    kicker: 'Month by month',
+    previous: 'Previous year',
+    next: 'Next year',
+    monthly: 'You transfer to the joint account every month',
+    steady: 'The same amount all year, even when a month is heavier.',
+    steps: (items: readonly string[]) => `${items.join(', ')}.`,
+    step: (amount: string, month: string) => `${amount} from ${month}`,
+    falls: "What's due, all accounts together",
+    total: 'Over the year',
+    totalSince: (month: string) => `Since ${month}`,
+  },
+
+  dates: {
+    title: 'When are your bills due?',
+    intro: "The day of the payment is enough. Leave blank the ones you don't know.",
+    on: 'on',
+    dayOf: (label: string) => `${label}: payment day`,
+    monthOf: (label: string) => `${label}: month of the next payment`,
+    month: 'Month',
+    left: (n: number) =>
+      n === 0
+        ? 'All your bills have a date.'
+        : `${n === 1 ? '1 bill has' : `${n} bills have`} no date: your transfers don't depend on it.`,
+    finish: 'See my month',
+    later: 'Later',
   },
 
   onboarding: {
@@ -169,7 +222,12 @@ export const en: Messages = {
     selection: (count: number, total: string) =>
       `${count === 1 ? '1 bill' : `${count} bills`} · ${total} per month`,
     noCategory: 'No category',
-    frequency: { monthly: 'monthly', quarterly: 'quarterly', yearly: 'yearly' },
+    every: { monthly: 'every month', quarterly: 'every 3 months', yearly: 'once a year' },
+    everyMonthOn: (day: number) => `on the ${nth(day)} of each month`,
+    nextOn: (amount: string, day: string) => `${amount} on ${day}`,
+    notDated: (amount: string, every: string) => `${amount} ${every}`,
+    startsIn: (month: string) => `from ${month}`,
+    becomes: (what: string, month: string) => `${what} from ${month}`,
     per: { monthly: 'month', quarterly: 'quarter', yearly: 'year' },
     deleted: (label: string) => `${label} deleted`,
     examples: 'Common examples',
@@ -192,10 +250,41 @@ export const en: Messages = {
     category: 'Category',
     newCategory: '+ New category…',
     newCategoryName: 'Name of the new category',
-    monthlyEquivalent: 'Monthly equivalent',
+    next: 'Next payment',
+    pickDate: 'Pick a date',
+    clearDate: 'Remove the date',
+    noDate:
+      "Optional. Without a date, the bill counts in your transfers but doesn't show on the right day of the month.",
+    thenMonthly: (day: number) => `Then on the ${nth(day)} of each month.`,
+    thenQuarterly: (days: readonly string[]) => `Then on ${days.join(', ')}, and so on.`,
+    thenYearly: (day: string) => `Then on ${day} every year.`,
+    startsIn: (month: string) => `Will count in your transfers from ${month}.`,
+    shortfall: (missing: string) =>
+      `The first time, the joint account will be ${missing} short: your transfers won't have had time to set it all aside.`,
+    monthlyEquivalent: 'In your transfers, every month',
+    plannedChange: 'Planned change',
+    cancelPlanned: 'Cancel this change',
     add: 'Add bill',
     save: 'Save',
     delete: 'Delete bill',
+  },
+
+  terms: {
+    titleAmount: (label: string, amount: string) => `${label} becomes ${amount}`,
+    title: (label: string) => `${label} changes`,
+    question: 'From when?',
+    insteadOf: (amount: string) => `Instead of ${amount}. From when?`,
+    later: 'Later',
+    firstMonth: 'First month it applies',
+    impact: (month: string) => `Transfers to the joint account, from ${month}`,
+    alreadyDone: (name: string, amount: string, month: string) =>
+      `${name} has already transferred ${amount} for ${month}: that transfer stays marked as done.`,
+    nowNote: "This month's transfers change right away.",
+    laterNote: (label: string) =>
+      `Until then, nothing changes for ${label} and your transfers stay the same.`,
+    confirm: (month: string) => `Change from ${month}`,
+    cancel: 'Cancel',
+    saved: (label: string, month: string) => `${label} will change in ${month}`,
   },
 
   deletion: {
@@ -320,7 +409,8 @@ export const en: Messages = {
   recap: {
     open: 'Send the summary',
     title: 'Send the summary',
-    heading: 'Tout Compte Fait · every month',
+    heading: (month: string) => `Tout Compte Fait · ${month}`,
+    before: (day: string) => `To transfer before ${day}`,
     line: (name: string, what: string) => `${name}: ${what}`,
     nothing: 'nothing to transfer',
     onJoint: (amount: string) => `${amount} to the joint account`,

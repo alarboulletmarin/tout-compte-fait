@@ -52,6 +52,18 @@ Suivre le skill `pwa-front-only` s'il est disponible. À défaut :
    Il ne vire rien. L'autre membre vire J sur le joint, plus `|v_i|` directement au membre i.
    (Exemple des maquettes : Lui paie le loyer de son compte. Il ne vire rien, et Elle vire 42,98 € sur le joint + 622,69 € à Lui.)
 
+### Mois et dates (ajoutés depuis)
+
+Rien de ce qui suit ne change le calcul ci-dessus : les virements restent les mêmes tous les mois.
+
+- **Date.** Une charge a, si on la connaît, la date d'un prélèvement (`due`). Les autres s'en déduisent selon la fréquence. Le 31 tombe le dernier jour des mois plus courts. Sans date, la charge compte dans les virements ; mensuelle, elle est listée à la fin du mois ; trimestrielle ou annuelle, elle n'est dans aucun mois.
+- **Début.** Un prochain prélèvement à moins d'une période : la charge compte tout de suite. Au-delà, elle compte à partir du premier mois où il faut mettre de côté pour elle.
+- **À virer avant** : le jour du premier prélèvement daté du joint dans le mois.
+- **Changement prévu** (`planned`) : nouveau montant, fréquence ou compte dès un mois donné. Il s'applique quand ce mois arrive. Une charge absente du mois précédent se corrige sans poser la question.
+- **Virement fait** (`done`) : jour et montant, dans l'instantané du mois. Se marque et s'annule dans le mois courant seulement, et ne change aucun calcul.
+- **Mis de côté** : pour les charges trimestrielles et annuelles du joint. Si les mois connus de l'app ne couvrent pas toute la période, elle dit ce qui peut manquer, sans modifier les virements.
+- **Mois passés** gardés tels quels, **mois à venir** projetés à la lecture, jamais enregistrés.
+
 ### Jeu de données de référence (pour les tests)
 
 Revenus : 2 300 € et 1 948 € (parts 54,1 % et 45,9 %).
@@ -120,7 +132,7 @@ Dans la barre de répartition, la part du membre 2 est **hachurée**. Partout o�
 
 | Écran | Fichier | Phase |
 |---|---|---|
-| Virements (accueil de l'app) | Main | 3 |
+| Mois (accueil de l'app), ex-Virements | Main | 3 |
 | Détail du calcul | Detail | 3 |
 | Charges fixes | Charges | 3 |
 | Charge annuelle dans la liste | ChargesAnnuelle | 3 |
@@ -237,7 +249,7 @@ Une phase = une PR. Chaque phase se termine avec :
 
 ## 7. Hors périmètre v1
 
-- Historique mois par mois.
+- ~~Historique mois par mois.~~ Ajouté depuis, puis étendu aux mois à venir : écrans Mois et Année (§3, « Mois et dates »).
 - Dépenses variables ou ponctuelles.
 - ~~Synchronisation entre appareils (QR animé, parent/enfant).~~ Ajoutée depuis : l'appareil parent affiche un QR animé, l'enfant le filme et remplace ses données (Réglages › Autre appareil).
 - Épargne et projections.
