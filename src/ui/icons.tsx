@@ -43,8 +43,14 @@ export const CloseIcon = () => (
   </Svg>
 )
 
-export const ChevronIcon = () => (
-  <Svg size={16} stroke={1.6}>
+export const ChevronLeftIcon = () => (
+  <Svg size={20} stroke={1.6}>
+    <path d="M15 6l-6 6 6 6" />
+  </Svg>
+)
+
+export const ChevronIcon = ({ size = 16 }: { size?: number }) => (
+  <Svg size={size} stroke={1.6}>
     <path d="M9 6l6 6-6 6" />
   </Svg>
 )
@@ -67,8 +73,8 @@ export const PencilIcon = () => (
   </Svg>
 )
 
-export const TransfersIcon = () => (
-  <Svg size={22} stroke={1.5}>
+export const MonthIcon = ({ size = 22 }: { size?: number }) => (
+  <Svg size={size} stroke={1.5}>
     <rect x="4" y="5" width="16" height="15" rx="2" />
     <path d="M4 10h16M9 3v4M15 3v4" />
   </Svg>
@@ -90,10 +96,11 @@ export const HouseholdIcon = () => (
   </Svg>
 )
 
-export const HistoryIcon = () => (
+export const YearIcon = () => (
   <Svg size={22} stroke={1.5}>
-    <rect x="4" y="9" width="16" height="11" rx="2" />
-    <path d="M7 6h10M9.5 3h5M4 13h16M8 16.5h4" />
+    {[4, 10, 16].flatMap((y) =>
+      [4, 10, 16].map((x) => <rect key={`${x}-${y}`} x={x} y={y} width="4" height="4" rx="1" />),
+    )}
   </Svg>
 )
 

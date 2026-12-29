@@ -22,9 +22,10 @@ const charge = (label: string, amount: number, paidFrom: AccountRef): Charge => 
   categoryId: null,
 })
 const names = ['Lui', 'Elle']
+const when = { month: 'janvier 2027', before: '5 janvier' }
 
 describe('recapText', () => {
-  it('reprend la maquette pour le jeu de référence', () => {
+  it('nomme le mois et l’échéance, puis chaque virement', () => {
     const split = computeSplit(household, [
       charge('Loyer', 143129, 'joint'),
       charge('Électricité', 4500, A),
@@ -33,14 +34,21 @@ describe('recapText', () => {
       charge('Netflix', 799, A),
       charge('Assurance auto', 8100, B),
     ])
-    expect(recapText(fr, names, split, euros)).toBe(
+    expect(recapText(fr, names, split, euros, when)).toBe(
       [
-        'Tout Compte Fait · chaque mois',
+        'Tout Compte Fait · janvier 2027',
+        'À virer avant le 5 janvier',
         'Lui : 765,62 € sur le joint',
         'Elle : 665,67 € sur le joint',
         'Total : 1 431,29 € (charges du joint)',
       ].join('\n'),
     )
+  })
+
+  it('sans jour connu, pas de ligne d’échéance', () => {
+    const split = computeSplit(household, [charge('Loyer', 143129, 'joint')])
+    const text = recapText(fr, names, split, euros, { month: 'janvier 2027', before: null })
+    expect(text).not.toContain('avant le')
   })
 
   it('dit qui ne vire rien et qui rembourse qui', () => {
@@ -52,7 +60,7 @@ describe('recapText', () => {
       charge('Netflix', 799, 'joint'),
       charge('Assurance auto', 8100, B),
     ])
-    expect(recapText(fr, names, split, euros).split('\n').slice(1)).toEqual([
+    expect(recapText(fr, names, split, euros, when).split('\n').slice(2)).toEqual([
       'Lui : rien à virer',
       'Elle : 42,98 € sur le joint + 622,69 € à Lui',
       'Total : 42,98 € (charges du joint)',
@@ -61,7 +69,9 @@ describe('recapText', () => {
 
   it('sans charge sur le joint, seul le remboursement reste', () => {
     const split = computeSplit(household, [charge('Loyer', 100000, B)])
-    expect(recapText(fr, names, split, euros).split('\n')[2]).toMatch(/^Lui : [\d ,]+ € à Elle$/)
+    expect(recapText(fr, names, split, euros, when).split('\n')[3]).toMatch(
+      /^Lui : [\d ,]+ € à Elle$/,
+    )
   })
 
   it('à trois, chaque débiteur nomme ses remboursements', () => {
@@ -71,9 +81,9 @@ describe('recapText', () => {
     // Lui avance 900 € sur son compte : Elle et Sam le remboursent
     const split = computeSplit(three, [charge('Loyer', 90000, A), charge('Box', 3000, 'joint')])
     expect(
-      recapText(fr, [...names, 'Sam'], split, euros)
+      recapText(fr, [...names, 'Sam'], split, euros, when)
         .split('\n')
-        .slice(1),
+        .slice(2),
     ).toEqual([
       'Lui : rien à virer',
       'Elle : 19,82 € sur le joint + 325,39 € à Lui',
@@ -95,7 +105,9 @@ describe('recapText', () => {
       charge('B', 40000, B),
       charge('C', 10000, C),
     ])
-    expect(recapText(fr, ['Lui', 'Elle', 'Sam'], split, euros).split('\n').slice(1, 4)).toEqual([
+    expect(
+      recapText(fr, ['Lui', 'Elle', 'Sam'], split, euros, when).split('\n').slice(2, 5),
+    ).toEqual([
       'Lui : rien à virer',
       'Elle : rien à virer',
       'Sam : 100,00 € à Lui + 100,00 € à Elle',

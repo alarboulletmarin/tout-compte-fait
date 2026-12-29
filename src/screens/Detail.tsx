@@ -1,33 +1,53 @@
+import { Redirect } from 'wouter'
 import { monthlyAmount } from '../domain/split'
 import { memberAccount } from '../domain/types'
 import { useI18n } from '../i18n/i18n'
-import { useStore } from '../storage/store'
+import { MonthView, useStore } from '../storage/store'
 import { SubScreen } from '../ui/Screens'
 import { Shape } from '../ui/Shape'
+import { SplitBar } from '../ui/SplitBar'
+import { Comparison } from './Comparison'
 import { useNames } from './common'
+import { monthHref, readMonth } from './months'
 import { at } from '../domain/at'
 
-export function Detail() {
-  const { t } = useI18n()
+/** Le calcul d'un mois : la répartition, chaque membre, puis ce qui a changé depuis le mois d'avant. */
+export function Detail(props: { month?: string }) {
+  const { t, monthTitle } = useI18n()
+  const { data, today } = useStore()
+  const month = readMonth(data, today, props.month)
+  if (month === null) return <Redirect to="/" replace />
   return (
-    <SubScreen title={t.detail.title} back="/" backLabel={t.detail.back} className="detail">
-      <DetailBody />
+    <SubScreen
+      title={`${t.detail.title} · ${monthTitle(month)}`}
+      back={monthHref(month, today)}
+      backLabel={t.detail.back}
+      className="detail"
+    >
+      <MonthView month={month}>
+        <DetailBody />
+        <Comparison />
+      </MonthView>
     </SubScreen>
   )
 }
 
 /** Le détail du calcul du mois affiché : une carte par membre, puis le joint. */
-export function DetailBody() {
+function DetailBody() {
   const { t, euros, share } = useI18n()
-  const { data, split } = useStore()
+  const { data, charges, split } = useStore()
   const names = useNames()
 
   return (
     <>
       <p className="detail__intro">{t.detail.intro(euros(split.total))}</p>
 
+      <section className="card card--large stack stack--10">
+        <SplitBar shares={split.shares} names={names} />
+      </section>
+
       {data.household.members.map((member, i) => {
-        const own = data.charges.filter((c) => c.paidFrom === memberAccount(member.id))
+        const own = charges.filter((c) => c.paidFrom === memberAccount(member.id))
         return (
           <section
             key={member.id}

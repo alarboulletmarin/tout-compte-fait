@@ -144,3 +144,9 @@ function assertCents(value: number, what: string): void {
     throw new RangeError(`${what} : centimes entiers positifs attendus, reçu ${value}`)
   }
 }
+
+/** Tout ce que ce membre vire dans le mois : sur le joint, et directement aux autres. */
+export const transferOf = (split: Split, index: number): number =>
+  split.reimbursements
+    .filter((r) => r.from === index)
+    .reduce((sum, r) => sum + r.amount, split.toJoint[index] ?? 0)

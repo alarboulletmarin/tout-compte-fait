@@ -1,12 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { initialData, type AppData, type Snapshot } from '../domain/data'
-import { carryForward, monthOf, recordMonth } from '../domain/history'
+import { initialData, type AppData } from '../domain/data'
+import { carryForward, monthContent, recordMonth } from '../domain/history'
+import { chargesIn, dayOf, monthOfDay } from '../domain/schedule'
 import { computeSplit, type Split } from '../domain/split'
+import type { Charge, Day } from '../domain/types'
 import { clearAll, loadData, saveData } from './db'
 
 interface Store {
+  /** Le foyer, les charges et les catégories du mois affiché. */
   data: AppData
+  /** Les données entières, même sous MonthView. */
+  all: AppData
+  /** Aujourd'hui, à l'horloge de l'appareil. */
+  today: Day
+  /** Le mois affiché : le mois courant, sauf sous MonthView. */
+  month: string
+  /** Les charges qui comptent ce mois-là ; `data.charges` a aussi celles qui n'ont pas commencé. */
+  charges: readonly Charge[]
   split: Split
   /** Premier lancement : rien n'a encore été enregistré sur l'appareil. */
   fresh: boolean
@@ -30,6 +41,7 @@ export function StoreProvider(props: {
   onSaveError: () => void
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
+  const [today, setToday] = useState(dayOf)
 
   useEffect(() => {
     // Un chargement annulé (effet rejoué en mode strict) ne doit rien appliquer
@@ -40,7 +52,7 @@ export function StoreProvider(props: {
         setState({
           status: 'ready',
           // Mois sans ouverture de l'app : reconduits en mémoire, écrits à la prochaine sauvegarde
-          data: data ? carryForward(data, monthOf()) : initialData(),
+          data: data ? carryForward(data, monthOfDay(dayOf())) : initialData(),
           fresh: data === null,
           dirty: false,
         })
@@ -50,6 +62,22 @@ export function StoreProvider(props: {
     return () => {
       active = false
     }
+  }, [])
+
+  useEffect(() => {
+    // L'app reste ouverte des jours en arrière-plan : au retour, la date et le mois se remettent à jour
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return
+      const day = dayOf()
+      setToday(day)
+      setState((s) => {
+        if (s.status !== 'ready' || s.fresh) return s
+        const data = carryForward(s.data, monthOfDay(day))
+        return data === s.data ? s : { ...s, data }
+      })
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
   }, [])
 
   const { onSaveError } = props
@@ -71,7 +99,7 @@ export function StoreProvider(props: {
       s.status === 'ready'
         ? {
             status: 'ready',
-            data: recordMonth(change(s.data), monthOf()),
+            data: recordMonth(change(s.data), monthOfDay(dayOf())),
             fresh: false,
             dirty: true,
           }
@@ -85,31 +113,30 @@ export function StoreProvider(props: {
     setState({ status: 'ready', data: initialData(), fresh: true, dirty: false })
   }, [])
 
-  const store = useMemo(
-    () => data && { data, split: computeSplit(data.household, data.charges), fresh, update, reset },
-    [data, fresh, update, reset],
-  )
+  const store = useMemo(() => {
+    if (!data) return null
+    const month = monthOfDay(today)
+    const charges = chargesIn(data.charges, month)
+    const split = computeSplit(data.household, charges)
+    return { data, all: data, today, month, charges, split, fresh, update, reset }
+  }, [data, today, fresh, update, reset])
 
   if (!store) return props.fallback(state.status === 'error' ? 'error' : 'loading')
   return <StoreContext.Provider value={store}>{props.children}</StoreContext.Provider>
 }
 
 /**
- * Montre un mois figé aux écrans de lecture (virements, détail) : ils lisent l'instantané
- * comme les données courantes. Lecture seule : aucun contrôle qui modifie n'y a sa place.
+ * Montre un autre mois aux écrans de lecture (virements, détail) : gardé, ou projeté s'il est à venir.
+ * Ils le lisent comme les données courantes. Lecture seule : aucun contrôle qui modifie n'y a sa place.
  */
-export function MonthView(props: { snapshot: Snapshot; children: ReactNode }) {
+export function MonthView(props: { month: string; children: ReactNode }) {
   const store = useStore()
-  const { snapshot } = props
+  const { month } = props
   const view = useMemo<Store>(() => {
-    const { household, charges, categories } = snapshot
-    return {
-      ...store,
-      data: { household, charges, categories, history: {} },
-      split: computeSplit(household, charges),
-      fresh: false,
-    }
-  }, [snapshot, store])
+    const { household, charges, categories } = monthContent(store.all, month)
+    const data = { ...store.all, household, charges, categories }
+    return { ...store, data, month, charges, split: computeSplit(household, charges) }
+  }, [month, store])
   return <StoreContext.Provider value={view}>{props.children}</StoreContext.Provider>
 }
 

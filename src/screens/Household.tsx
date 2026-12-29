@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { newMember, removeMember, restoreMember } from '../domain/data'
+import { chargesIn } from '../domain/schedule'
 import { computeSplit } from '../domain/split'
 import { MAX_MEMBERS, MIN_MEMBERS, memberAccount, type Member } from '../domain/types'
 import { useI18n } from '../i18n/i18n'
@@ -138,7 +139,7 @@ function MemberCard(props: { index: number; autoFocus: boolean; onRemove?: () =>
 /** Confirmation : montre ce que change le départ pour les virements ; « Annuler » reste possible ensuite. */
 function RemoveSheet(props: { id: string; onClose: () => void }) {
   const { t } = useI18n()
-  const { data, split, update } = useStore()
+  const { data, month, split, update } = useStore()
   const names = useNames()
   const toast = useToast()
   const index = data.household.members.findIndex((m) => m.id === props.id)
@@ -146,8 +147,9 @@ function RemoveSheet(props: { id: string; onClose: () => void }) {
   if (!member) return null
 
   const moved = data.charges.filter((c) => c.paidFrom === memberAccount(member.id))
+  const planned = data.charges.filter((c) => c.planned?.paidFrom === memberAccount(member.id))
   const next = removeMember(data, member.id)
-  const after = computeSplit(next.household, next.charges)
+  const after = computeSplit(next.household, chargesIn(next.charges, month))
   // Les membres restants, chacun avec sa forme actuelle ; `after` est sans le membre retiré
   const rows = names.flatMap((name, who) =>
     who === index
@@ -164,13 +166,14 @@ function RemoveSheet(props: { id: string; onClose: () => void }) {
 
   const confirm = () => {
     const chargeIds = new Set(moved.map((c) => c.id))
+    const plannedIds = new Set(planned.map((c) => c.id))
     update((d) => removeMember(d, member.id))
     props.onClose()
     toast({
       message: t.household.removed(at(names, index)),
       action: {
         label: t.undo,
-        run: () => update((d) => restoreMember(d, member, index, chargeIds)),
+        run: () => update((d) => restoreMember(d, member, index, chargeIds, plannedIds)),
       },
     })
   }

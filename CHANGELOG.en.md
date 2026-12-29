@@ -14,3 +14,10 @@
 - Repayments between several people, worked out to the cent
 - Remove a person from the household, with the impact on transfers and an Undo button
 - Month-by-month history: every month is kept as it was, with its transfers, and compared with the previous month (bills added, removed, changed)
+- One screen per month: what each of you transfers and before which day, then what's due, day by day, with the amount actually taken
+- Move from month to month: past months are kept as they were, later ones are planned until the end of next year
+- A year view: the total taken each month, and the months when a quarterly or yearly bill is due
+- An optional next payment date for each bill: the app works out the following ones
+- Mark a transfer as done, with its day
+- Change an amount from the month you choose, without touching transfers already made
+- What your transfers set aside for quarterly and yearly bills, and what may be missing the first time

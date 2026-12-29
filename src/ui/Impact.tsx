@@ -10,13 +10,13 @@ export interface ImpactRow {
   after: number
 }
 
-/** Ce que change une suppression pour les virements de chacun. */
-export function Impact({ rows }: { rows: readonly ImpactRow[] }) {
+/** Ce que change une suppression ou un nouveau montant pour les virements de chacun. */
+export function Impact(props: { rows: readonly ImpactRow[]; title?: string }) {
   const { t, euros } = useI18n()
   return (
     <div className="impact">
-      <div className="caption">{t.deletion.impact}</div>
-      {rows.map((row) => (
+      <div className="caption">{props.title ?? t.deletion.impact}</div>
+      {props.rows.map((row) => (
         <div key={row.who} className="between impact__row">
           <span className="impact__who">
             <Shape of={row.who} />

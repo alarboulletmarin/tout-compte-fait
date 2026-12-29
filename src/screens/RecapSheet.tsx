@@ -1,21 +1,23 @@
-import { Fragment } from 'react'
+import { deadline, fallsIn, monthOfDay } from '../domain/schedule'
 import { useI18n } from '../i18n/i18n'
 import { useStore } from '../storage/store'
+import { Amounts } from '../ui/Amounts'
 import { ShareIcon } from '../ui/icons'
 import { Sheet } from '../ui/Sheet'
 import { useToast } from '../ui/Toast'
 import { useNames } from './common'
 import { recapText } from './recap'
 
-// Montants du texte, pour les afficher en Martian Mono (« 1 431,29 € » ou « €1,431.29 »)
-const AMOUNT = /(€\s?\d[\d,.\u00a0 ]*\d|\d[\d,.\u00a0 ]*\d\s?€)/
-
 export function RecapSheet(props: { open: boolean; onClose: () => void }) {
-  const { t, euros } = useI18n()
-  const { split } = useStore()
+  const { t, euros, day, month: monthLabel } = useI18n()
+  const { charges, split, month, today } = useStore()
   const names = useNames()
   const toast = useToast()
-  const text = recapText(t, names, split, euros)
+  const due = month < monthOfDay(today) ? null : deadline(fallsIn(charges, month))
+  const text = recapText(t, names, split, euros, {
+    month: monthLabel(month),
+    before: due && day(due),
+  })
   const canShare = typeof navigator.share === 'function'
 
   async function share() {
@@ -43,9 +45,7 @@ export function RecapSheet(props: { open: boolean; onClose: () => void }) {
         {t.recap.title}
       </h2>
       <div className="recap">
-        {text.split(AMOUNT).map((part, i) => (
-          <Fragment key={i}>{i % 2 ? <span className="num">{part}</span> : part}</Fragment>
-        ))}
+        <Amounts>{text}</Amounts>
       </div>
       <p className="sheet__text">{t.recap.hint}</p>
       <div className="stack stack--8">

@@ -28,12 +28,28 @@ export interface Category {
   name: string
 }
 
-export interface Charge {
-  id: string
-  label: string
+/** Un jour, « AAAA-MM-JJ » : se compare et se trie comme du texte. */
+export type Day = string
+
+/** Ce qui pèse sur les virements, et peut changer à partir d'un mois donné. */
+export interface ChargeTerms {
   amount: number
   frequency: Frequency
   paidFrom: AccountRef
+  /** Un prélèvement connu, dont les autres se déduisent ; absent = « sans date ». */
+  due?: Day
+}
+
+/** Un changement prévu : ces conditions remplacent celles de la charge dès le mois `from`. */
+export interface PlannedTerms extends ChargeTerms {
+  /** « AAAA-MM » */
+  from: string
+}
+
+export interface Charge extends ChargeTerms {
+  id: string
+  label: string
   /** null = « Sans catégorie ». */
   categoryId: string | null
+  planned?: PlannedTerms
 }

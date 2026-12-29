@@ -10,7 +10,7 @@ import { Nav } from './Nav'
  */
 export function TabScreen(props: {
   title: string
-  kicker: string
+  kicker: ReactNode
   className?: string
   children: ReactNode
 }) {

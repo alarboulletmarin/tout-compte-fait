@@ -8,8 +8,11 @@ export function recapText(
   names: readonly string[],
   split: Split,
   euros: (cents: number) => string,
+  /** Le mois, et le jour avant lequel virer s'il est connu. */
+  when: { month: string; before: string | null },
 ): string {
-  const lines = [t.recap.heading]
+  const lines = [t.recap.heading(when.month)]
+  if (when.before) lines.push(t.recap.before(when.before))
   // Les créditeurs d'abord, comme sur l'écran des virements
   for (const i of [...creditors(split), ...debtors(split)]) {
     const parts: string[] = []

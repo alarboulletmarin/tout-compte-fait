@@ -1,5 +1,5 @@
 import { MAX_MEMBERS, MIN_MEMBERS, memberAccount } from './types'
-import type { Category, Charge, Household, Member } from './types'
+import type { AccountRef, Category, Charge, Day, Household, Member } from './types'
 
 /** Ce qui définit un mois : le foyer, les charges et les catégories tels qu'ils étaient. */
 export interface Snapshot {
@@ -8,6 +8,14 @@ export interface Snapshot {
   categories: Category[]
   /** Mois reconduit du précédent : l'app n'a pas été ouverte ce mois-là. */
   carried?: true
+  /** Virements marqués comme faits ce mois-là, par id de membre. */
+  done?: Record<string, Done>
+}
+
+/** Un virement fait. Le montant est gardé : les charges peuvent changer après coup. */
+export interface Done {
+  day: Day
+  amount: number
 }
 
 /** Un instantané par mois, clé « AAAA-MM ». */
@@ -63,6 +71,14 @@ export function deleteCategory(data: AppData, id: string): AppData {
   }
 }
 
+/** Remplace le compte payeur, y compris celui d'un changement prévu. */
+function movePayer(c: Charge, from: AccountRef, to: AccountRef): Charge {
+  const moved = c.paidFrom === from ? { ...c, paidFrom: to } : c
+  return moved.planned?.paidFrom === from
+    ? { ...moved, planned: { ...moved.planned, paidFrom: to } }
+    : moved
+}
+
 /** Retire le membre ; les charges de son compte passent au joint. Refuse de descendre sous le minimum. */
 export function removeMember(data: AppData, id: string): AppData {
   const { members } = data.household
@@ -73,16 +89,20 @@ export function removeMember(data: AppData, id: string): AppData {
   return {
     ...data,
     household: { members: members.filter((m) => m.id !== id) },
-    charges: data.charges.map((c) => (c.paidFrom === account ? { ...c, paidFrom: 'joint' } : c)),
+    charges: data.charges.map((c) => movePayer(c, account, 'joint')),
   }
 }
 
-/** Annule removeMember : le membre revient à sa place, avec ses charges (`chargeIds`). */
+/**
+ * Annule removeMember : le membre revient à sa place, avec ses charges (`chargeIds`)
+ * et les changements prévus vers son compte (`plannedIds`).
+ */
 export function restoreMember(
   data: AppData,
   member: Member,
   index: number,
   chargeIds: ReadonlySet<string>,
+  plannedIds: ReadonlySet<string> = new Set(),
 ): AppData {
   const { members } = data.household
   // Plein ou déjà revenu : rien à restaurer
@@ -91,6 +111,10 @@ export function restoreMember(
   return {
     ...data,
     household: { members: [...members.slice(0, index), member, ...members.slice(index)] },
-    charges: data.charges.map((c) => (chargeIds.has(c.id) ? { ...c, paidFrom: account } : c)),
+    charges: data.charges.map((c) => ({
+      ...c,
+      ...(chargeIds.has(c.id) && { paidFrom: account }),
+      ...(c.planned && plannedIds.has(c.id) && { planned: { ...c.planned, paidFrom: account } }),
+    })),
   }
 }

@@ -2,18 +2,24 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 import { readPref, writePref } from '../storage/prefs'
 import {
+  formatDay,
   formatDecimal,
   formatEuros,
   formatMonth,
+  formatMonthName,
   formatShare,
   LOCALES,
   parseEuros,
+  type DayStyle,
   type Locale,
 } from './format'
 import { en } from './en'
 import { fr, type Messages } from './fr'
 
 const messages: Record<Locale, Messages> = { 'fr-FR': fr, 'en-GB': en }
+
+const capitalize = (text: string, locale: Locale) =>
+  text.charAt(0).toLocaleUpperCase(locale) + text.slice(1)
 
 function make(locale: Locale, setLocale: (locale: Locale) => void) {
   return {
@@ -27,10 +33,15 @@ function make(locale: Locale, setLocale: (locale: Locale) => void) {
     /** « septembre 2026 », pour une phrase. */
     month: (key: string) => formatMonth(key, locale),
     /** « Septembre 2026 », pour un titre. */
-    monthTitle: (key: string) => {
-      const label = formatMonth(key, locale)
-      return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1)
-    },
+    monthTitle: (key: string) => capitalize(formatMonth(key, locale), locale),
+    /** « septembre » */
+    monthName: (key: string, style?: 'long' | 'short') => formatMonthName(key, locale, style),
+    /** « Septembre » */
+    monthNameTitle: (key: string) => capitalize(formatMonthName(key, locale), locale),
+    /** « 5 janvier », ou un autre style de `formatDay`. */
+    day: (key: string, style?: DayStyle) => formatDay(key, locale, style),
+    /** « Lundi 5 janvier » */
+    dayTitle: (key: string) => capitalize(formatDay(key, locale, 'week'), locale),
   }
 }
 

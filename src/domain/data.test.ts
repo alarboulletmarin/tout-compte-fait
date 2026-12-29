@@ -123,6 +123,16 @@ describe('removeMember / restoreMember', () => {
     expect(back).toEqual(data)
   })
 
+  it('un changement prévu vers son compte passe au joint, puis revient', () => {
+    const planned = { from: '2027-02', amount: 900, frequency: 'monthly', paidFrom: 'm:b' } as const
+    const base = { ...data, charges: data.charges.map((c) => ({ ...c, planned })) }
+    const next = removeMember(base, 'b')
+    expect(next.charges.every((c) => c.planned?.paidFrom === 'joint')).toBe(true)
+    const all = new Set(base.charges.map((c) => c.id))
+    const back = restoreMember(next, member('b'), 1, new Set(['1', '3']), all)
+    expect(back).toEqual(base)
+  })
+
   it('restoreMember ne touche pas aux charges modifiées entre-temps', () => {
     const next = removeMember(data, 'b')
     next.charges[1] = charge('2', 'm:a')

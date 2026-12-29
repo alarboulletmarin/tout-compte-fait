@@ -1,5 +1,6 @@
-import type { AppData, History, Snapshot } from '../domain/data'
+import type { AppData, Done, History, Snapshot } from '../domain/data'
 import { MONTH_KEY } from '../domain/history'
+import { isDay } from '../domain/schedule'
 import {
   MAX_MEMBERS,
   MIN_MEMBERS,
@@ -7,21 +8,29 @@ import {
   type AccountRef,
   type Category,
   type Charge,
+  type ChargeTerms,
+  type Day,
   type Frequency,
   type Member,
+  type PlannedTerms,
 } from '../domain/types'
 
 /** Les clés du contenu d'un mois ; les données courantes y ajoutent `history`. */
 const CONTENT_KEYS = ['household', 'charges', 'categories'] as const
 
 /** Version du format des données, stockées comme exportées. */
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 /**
  * Migrations des données : MIGRATIONS[n] passe de la version n à n + 1.
  * S'appliquent aussi bien à la base locale qu'aux fichiers importés.
  */
-const MIGRATIONS: Record<number, (data: unknown) => unknown> = { 1: v1ToV2, 2: v2ToV3 }
+const MIGRATIONS: Record<number, (data: unknown) => unknown> = {
+  1: v1ToV2,
+  2: v2ToV3,
+  // v4 : dates, changements prévus et virements faits, tous facultatifs ; rien à transformer
+  3: (data) => data,
+}
 
 /**
  * v1 : exactement 2 membres sans id, comptes « member1 » / « member2 ».
@@ -97,10 +106,28 @@ function validateHistory(input: unknown): History {
 
 function validateSnapshot(input: unknown, where: string): Snapshot {
   if (!isObject(input)) fail(where, 'objet attendu')
-  const { carried, ...rest } = input
+  const { carried, done, ...rest } = input
   if (carried !== undefined && carried !== true) fail(`${where}.carried`, 'true attendu')
   const content = validateContent(record(rest, where, CONTENT_KEYS), `${where}.`)
-  return carried ? { ...content, carried } : content
+  return {
+    ...content,
+    ...(carried && { carried }),
+    ...(done !== undefined && { done: validateDone(done, `${where}.done`) }),
+  }
+}
+
+/** Un membre retiré depuis peut y figurer : sa marque attend un éventuel « Annuler ». */
+function validateDone(input: unknown, where: string): Record<string, Done> {
+  if (!isObject(input)) fail(where, 'objet attendu')
+  return Object.fromEntries(
+    Object.entries(input).map(([id, value]) => {
+      const mark = record(value, `${where}[${id}]`, ['day', 'amount'])
+      return [
+        text(id, where),
+        { day: day(mark.day, `${where}.day`), amount: cents(mark.amount, `${where}.amount`, 1) },
+      ]
+    }),
+  )
 }
 
 /** Foyer, charges et catégories : le contenu d'un mois, courant ou figé. `at` préfixe les chemins d'erreur. */
@@ -123,7 +150,9 @@ function validateContent(data: Record<string, unknown>, at: string) {
   const charges = list(data.charges, `${at}charges`).map((c, i) => {
     const where = `${at}charges[${i}]`
     const ch = charge(c, where)
-    if (!accounts.has(ch.paidFrom)) fail(`${where}.paidFrom`, `compte inconnu « ${ch.paidFrom} »`)
+    for (const from of [ch.paidFrom, ch.planned?.paidFrom]) {
+      if (from && !accounts.has(from)) fail(`${where}.paidFrom`, `compte inconnu « ${from} »`)
+    }
     if (ch.categoryId !== null && !categoryIds.has(ch.categoryId)) {
       fail(`${where}.categoryId`, `catégorie inconnue « ${ch.categoryId} »`)
     }
@@ -145,17 +174,42 @@ function category(input: unknown, where: string): Category {
   return { id: text(c.id, `${where}.id`), name: text(c.name, `${where}.name`) }
 }
 
+const TERM_KEYS = ['amount', 'frequency', 'paidFrom'] as const
+
 function charge(input: unknown, where: string): Charge {
-  const c = record(input, where, ['id', 'label', 'amount', 'frequency', 'paidFrom', 'categoryId'])
+  if (!isObject(input)) fail(where, 'objet attendu')
+  const { due, planned, ...rest } = input
+  const c = record(rest, where, ['id', 'label', 'categoryId', ...TERM_KEYS])
   return {
     id: text(c.id, `${where}.id`),
     label: text(c.label, `${where}.label`),
+    categoryId: c.categoryId === null ? null : text(c.categoryId, `${where}.categoryId`),
+    ...terms(c, due, where),
+    ...(planned !== undefined && { planned: plannedTerms(planned, `${where}.planned`) }),
+  }
+}
+
+function plannedTerms(input: unknown, where: string): PlannedTerms {
+  if (!isObject(input)) fail(where, 'objet attendu')
+  const { due, ...rest } = input
+  const p = record(rest, where, ['from', ...TERM_KEYS])
+  if (typeof p.from !== 'string' || !MONTH_KEY.test(p.from)) fail(`${where}.from`, 'mois attendu')
+  return { from: p.from, ...terms(p, due, where) }
+}
+
+function terms(c: Record<string, unknown>, due: unknown, where: string): ChargeTerms {
+  return {
     amount: cents(c.amount, `${where}.amount`, 1),
     frequency: oneOf(c.frequency, FREQUENCIES, `${where}.frequency`),
-    // Le compte doit exister : vérifié par validateData, qui connaît les membres
+    // Le compte doit exister : vérifié par validateContent, qui connaît les membres
     paidFrom: text(c.paidFrom, `${where}.paidFrom`) as AccountRef,
-    categoryId: c.categoryId === null ? null : text(c.categoryId, `${where}.categoryId`),
+    ...(due !== undefined && { due: day(due, `${where}.due`) }),
   }
+}
+
+function day(input: unknown, where: string): Day {
+  if (typeof input !== 'string' || !isDay(input)) fail(where, 'jour attendu, AAAA-MM-JJ')
+  return input
 }
 
 /** Objet simple avec exactement ces clés, ni plus ni moins. */
