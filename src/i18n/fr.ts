@@ -56,6 +56,7 @@ export const fr = {
     month: 'Mois',
     charges: 'Charges',
     household: 'Foyer',
+    accounts: 'Comptes',
     year: 'Année',
     settings: 'Réglages',
     local: 'Données sur cet appareil',
@@ -261,6 +262,7 @@ export const fr = {
     } satisfies Record<Frequency, string>,
     paidFrom: 'Payé depuis',
     joint: 'Joint',
+    route: 'Duquel de vos comptes ?',
     category: 'Catégorie',
     newCategory: '+ Nouvelle catégorie…',
     newCategoryName: 'Nom de la nouvelle catégorie',
@@ -356,6 +358,186 @@ export const fr = {
     newTab: '(nouvel onglet)',
     promise: 'Gratuit, sans compte, sans pistage. Vos données restent sur cet appareil.',
     exported: 'Export enregistré',
+    withPersonal: {
+      title: 'Joindre vos comptes ?',
+      text: "L'onglet Comptes ne concerne que vous. Laissez-le de côté si quelqu'un d'autre reçoit ces données.",
+      household: 'Le foyer seulement',
+      all: 'Le foyer et mes comptes',
+      cancel: 'Annuler',
+    },
+  },
+
+  personal: {
+    kicker: 'Mes comptes',
+    tabs: { transfers: 'Virements', accounts: 'Comptes', goals: 'Objectifs' },
+    setup: {
+      title: 'Vos comptes, à vous',
+      intro:
+        "Combien virer d'un compte à l'autre, et ce qu'il vous reste. Vos charges du foyer sont reprises, rien n'est à ressaisir.",
+      who: 'Vous êtes',
+      main: 'Le compte qui reçoit votre revenu',
+      mainPlaceholder: 'Ex. Boursobank',
+      private:
+        'Ces comptes restent sur cet appareil. Le récap ne les montre jamais, et un envoi ne les joint que si vous le demandez.',
+      start: 'Commencer',
+      ownerGone: "La personne à qui sont ces comptes n'est plus dans le foyer.",
+      keep: 'Garder ces comptes',
+    },
+    transfers: {
+      from: (name: string) => `À virer depuis ${name}`,
+      then: (name: string) => `Puis depuis ${name}`,
+      none: 'Aucun virement à faire ce mois-ci.',
+      before: (day: string) => `Avant le ${day}.`,
+      joint: 'Compte joint',
+      share: (due: string, paid: string | null) =>
+        paid
+          ? `Votre part du foyer, ${due}, moins ${paid} déjà payés de vos comptes.`
+          : `Votre part du foyer, ${due}.`,
+      direct: (items: readonly string[]) => `Dont ${list.format(items)}, directement.`,
+      directItem: (amount: string, name: string) => `${amount} à ${name}`,
+      covers: (items: readonly string[]) => `Pour ${list.format(items)}.`,
+      received: (amount: string) =>
+        `Vous avancez plus que votre part du foyer : ${amount} à recevoir.`,
+      left: (name: string) => `Reste sur ${name}`,
+      leftHint: (income: string) => `Sur ${income} de revenus, une fois tout payé et viré.`,
+      missing: (amount: string, name: string) =>
+        `Il manque ${amount} sur ${name} chaque mois. Baissez un virement ou une dépense.`,
+      incomeMissing: "Votre revenu n'est pas renseigné : ce qui reste est faux en attendant.",
+      fillIncome: 'Renseigner mon revenu',
+      parts: {
+        household: 'Foyer, votre part',
+        spending: 'Dépenses perso',
+        savings: 'Épargne',
+        investments: 'Placements',
+        rest: 'Reste',
+      },
+    },
+    accounts: {
+      kinds: { current: 'Compte courant', savings: 'Épargne', investment: 'Placement' },
+      main: 'Compte principal',
+      left: 'reste par mois',
+      gets: 'reçoit par mois',
+      empty: 'Aucun mouvement.',
+      edit: (name: string) => `Modifier ${name}`,
+      income: 'Revenu net',
+      incomeFrom: 'repris du foyer',
+      received: 'Remboursement du foyer',
+      householdCharge: 'charge du foyer',
+      toJoint: 'Votre part du foyer',
+      toJointHint: 'virement calculé',
+      computed: 'Virement calculé',
+      from: (name: string) => `depuis ${name}`,
+      to: (name: string) => `vers ${name}`,
+      otherIncome: 'revenu',
+      spending: 'dépense',
+      add: 'Ajouter un compte',
+      addMove: 'Mouvement',
+    },
+    accountForm: {
+      newTitle: 'Nouveau compte',
+      editTitle: 'Modifier le compte',
+      name: 'Nom',
+      placeholder: 'Ex. Livret A',
+      kind: 'Type',
+      hints: {
+        current: "L'argent y passe : il en part des dépenses ou des virements.",
+        savings: 'Ce qui y arrive est mis de côté, pas dépensé.',
+        investment: 'PEA, assurance-vie : ce qui y arrive est placé, pas dépensé.',
+      },
+      kindLocked: 'Ce compte sert déjà : son type ne change plus.',
+      main: 'Compte principal : il reçoit le revenu et alimente les autres',
+      error: 'Donnez un nom à ce compte',
+      add: 'Ajouter le compte',
+      save: 'Enregistrer',
+      delete: 'Supprimer le compte',
+      deleteTitle: (name: string) => `Supprimer « ${name} » ?`,
+      deleteText: (moves: number, charges: number) => {
+        const parts = [
+          moves === 0
+            ? ''
+            : moves === 1
+              ? 'Son mouvement disparaît.'
+              : `Ses ${moves} mouvements disparaissent.`,
+          charges === 0
+            ? ''
+            : charges === 1
+              ? 'La charge du foyer payée depuis ce compte passe au compte principal.'
+              : `Les ${charges} charges du foyer payées depuis ce compte passent au compte principal.`,
+        ].filter(Boolean)
+        return parts.length > 0 ? parts.join(' ') : 'Aucun mouvement ne passe par ce compte.'
+      },
+      deleted: (name: string) => `${name} supprimé`,
+    },
+    moveForm: {
+      newTitle: 'Nouveau mouvement',
+      editTitle: 'Modifier le mouvement',
+      direction: 'Sens',
+      directions: { in: 'Revenu', out: 'Dépense', between: 'Virement' },
+      placeholder: 'Ex. Mobile',
+      error: 'Donnez un nom à ce mouvement',
+      from: 'Depuis',
+      to: 'Vers',
+      day: 'Jour du mois',
+      noDay: 'Sans date',
+      hints: {
+        in: 'En plus du revenu net, déjà repris du foyer.',
+        out: 'Une dépense à vous seul. Une charge partagée se saisit dans Charges.',
+        current: 'Simple passage entre vos comptes.',
+        savings: 'Compté comme épargne, pas comme une dépense.',
+        investment: 'Compté comme placement, pas comme une dépense.',
+      },
+      oneAccount: "Ajoutez d'abord un autre compte.",
+      left: (name: string) => `Reste sur ${name}`,
+      add: 'Ajouter le mouvement',
+      save: 'Enregistrer',
+      delete: 'Supprimer le mouvement',
+      deleted: (label: string) => `${label} supprimé`,
+    },
+    goals: {
+      of: (target: string, monthly: string, months: number) =>
+        `sur ${target}, soit ${monthly} par mois sur ${months} mois`,
+      reached: 'Objectif atteint.',
+      onTrack: (planned: string, end: string, month: string) =>
+        `À ${planned} par mois, l'objectif est tenu : ${end} fin ${month}.`,
+      behind: (planned: string, gap: string, pace: string, month: string) =>
+        `À ${planned} par mois, il manquera ${gap}. Pour finir à temps : ${pace} par mois jusqu'à fin ${month}.`,
+      over: (gap: string) => `Période terminée : il manque ${gap}.`,
+      accounts: (names: readonly string[]) => `Compte : ${list.format(names)}.`,
+      noAccount: 'Aucun compte ne compte pour cet objectif : modifiez-le pour en choisir un.',
+      how: 'Une case se remplit quand le virement du mois est marqué comme viré.',
+      cell: (month: string, what: string) => `${month} : ${what}`,
+      nothing: 'rien',
+      upcoming: 'à venir',
+      edit: (name: string) => `Modifier ${name}`,
+      fix: 'Corriger un mois',
+      fixTitle: 'Ce qui a été mis de côté',
+      fixMonth: 'Mois',
+      fixAmount: 'Montant',
+      fixHint: 'Laissez vide pour reprendre les virements marqués.',
+      fixSave: 'Enregistrer',
+      cancel: 'Annuler',
+      add: 'Ajouter un objectif',
+      empty: 'Aucun objectif. Fixez un montant à mettre de côté chaque mois, et suivez-le.',
+      needAccount: "Un objectif suit un compte d'épargne ou de placement. Ajoutez-en un d'abord.",
+    },
+    goalForm: {
+      newTitle: 'Nouvel objectif',
+      editTitle: "Modifier l'objectif",
+      monthly: 'À mettre de côté par mois',
+      name: 'Nom',
+      placeholder: 'Ex. Épargne de sécurité',
+      from: 'De',
+      to: 'À',
+      accounts: 'Comptes qui comptent',
+      total: (total: string, months: number) => `Soit ${total} sur ${months} mois.`,
+      errorName: 'Donnez un nom à cet objectif',
+      errorPeriod: 'La fin est avant le début',
+      errorAccounts: 'Choisissez au moins un compte',
+      add: "Ajouter l'objectif",
+      save: 'Enregistrer',
+      delete: "Supprimer l'objectif",
+      deleted: (name: string) => `${name} supprimé`,
+    },
   },
 
   importSheet: {
@@ -369,6 +551,8 @@ export const fr = {
     replace: 'Remplacer',
     exportFirst: "Exporter d'abord mes données",
     cancel: 'Annuler',
+    personalReplaced: 'Vos comptes personnels aussi seront remplacés.',
+    personalKept: 'Vos comptes personnels restent en place.',
     replaced: 'Données importées',
     errorTitle: 'Import impossible',
     errorKept: "Vos données actuelles n'ont pas été modifiées.",
@@ -398,6 +582,8 @@ export const fr = {
     resume: 'Reprendre',
     local: "Rien ne passe par internet : le code va directement d'un écran à une caméra.",
     done: 'Terminé',
+    personal: 'Joindre mes comptes personnels',
+    personalHint: "À cocher seulement si l'autre appareil est à vous.",
     receiveTitle: 'Recevoir depuis un autre appareil',
     receiveSteps:
       "Sur l'autre appareil : Réglages, puis « Envoyer mes données ». Visez son écran, sans couper le code.",
@@ -420,6 +606,7 @@ export const fr = {
     title: 'Tout effacer ?',
     text: (charges: string) =>
       `Les revenus, les prénoms, l'historique et ${charges} seront supprimés de cet appareil. Rien n'est gardé ailleurs : c'est définitif.`,
+    personal: 'Vos comptes personnels aussi.',
     charges: (n: number) =>
       n === 0 ? 'les catégories' : n === 1 ? 'la charge' : `les ${n} charges`,
     confirm: 'Tout effacer',

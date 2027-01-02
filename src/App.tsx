@@ -1,16 +1,23 @@
 import { useCallback, useEffect } from 'react'
 import { Redirect, Route, Router, Switch, useLocation } from 'wouter'
 import { I18nProvider, useI18n } from './i18n/i18n'
+import { AccountForm } from './screens/AccountForm'
+import { AccountList } from './screens/AccountList'
+import { AccountsGate } from './screens/AccountsGate'
 import { Categories } from './screens/Categories'
 import { ChargeForm } from './screens/ChargeForm'
 import { Charges } from './screens/Charges'
 import { Dates } from './screens/Dates'
 import { Detail } from './screens/Detail'
+import { GoalForm } from './screens/GoalForm'
+import { Goals } from './screens/Goals'
 import { Household } from './screens/Household'
 import { InstallHint } from './screens/InstallHint'
 import { Month } from './screens/Month'
+import { MoveForm } from './screens/MoveForm'
 import { News } from './screens/News'
 import { Onboarding } from './screens/Onboarding'
+import { PersonalTransfers } from './screens/PersonalTransfers'
 import { Settings } from './screens/Settings'
 import { Year } from './screens/Year'
 import { StoreProvider, useStore } from './storage/store'
@@ -77,6 +84,7 @@ function Screens() {
       <Route path="/charges" component={Charges} />
       <Route path="/charges/new">{() => <ChargeForm />}</Route>
       <Route path="/charges/:id">{(p) => <ChargeForm key={p.id} id={p.id} />}</Route>
+      <Route path="/accounts/*?" component={Accounts} />
       <Route path="/household" component={Household} />
       <Route path="/settings" component={Settings} />
       <Route path="/settings/categories" component={Categories} />
@@ -85,5 +93,27 @@ function Screens() {
         <Redirect to="/" replace />
       </Route>
     </Switch>
+  )
+}
+
+/** « Mes comptes » : créés d'abord, puis les virements, la liste et les objectifs. */
+function Accounts() {
+  return (
+    <AccountsGate>
+      <Switch>
+        <Route path="/accounts" component={PersonalTransfers} />
+        <Route path="/accounts/list" component={AccountList} />
+        <Route path="/accounts/list/new">{() => <AccountForm />}</Route>
+        <Route path="/accounts/list/:id">{(p) => <AccountForm key={p.id} id={p.id} />}</Route>
+        <Route path="/accounts/moves/new">{() => <MoveForm />}</Route>
+        <Route path="/accounts/moves/:id">{(p) => <MoveForm key={p.id} id={p.id} />}</Route>
+        <Route path="/accounts/goals" component={Goals} />
+        <Route path="/accounts/goals/new">{() => <GoalForm />}</Route>
+        <Route path="/accounts/goals/:id">{(p) => <GoalForm key={p.id} id={p.id} />}</Route>
+        <Route>
+          <Redirect to="/accounts" replace />
+        </Route>
+      </Switch>
+    </AccountsGate>
   )
 }

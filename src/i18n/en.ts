@@ -56,6 +56,7 @@ export const en: Messages = {
     month: 'Month',
     charges: 'Bills',
     household: 'Household',
+    accounts: 'Accounts',
     year: 'Year',
     settings: 'Settings',
     local: 'Data on this device',
@@ -247,6 +248,7 @@ export const en: Messages = {
     frequencies: { monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' },
     paidFrom: 'Paid from',
     joint: 'Joint',
+    route: 'Which of your accounts?',
     category: 'Category',
     newCategory: '+ New category…',
     newCategoryName: 'Name of the new category',
@@ -341,6 +343,188 @@ export const en: Messages = {
     newTab: '(new tab)',
     promise: 'Free, no account, no tracking. Your data stays on this device.',
     exported: 'Export saved',
+    withPersonal: {
+      title: 'Include your accounts?',
+      text: 'The Accounts tab is yours alone. Leave it out if someone else will receive this data.',
+      household: 'Household only',
+      all: 'Household and my accounts',
+      cancel: 'Cancel',
+    },
+  },
+
+  personal: {
+    kicker: 'My accounts',
+    tabs: { transfers: 'Transfers', accounts: 'Accounts', goals: 'Goals' },
+    setup: {
+      title: 'Your own accounts',
+      intro:
+        "How much to move from one account to another, and what's left. Your household bills are already in: nothing to enter twice.",
+      who: 'You are',
+      main: 'The account your income goes to',
+      mainPlaceholder: 'E.g. Monzo',
+      private:
+        'These accounts stay on this device. The summary never shows them, and they are only sent if you ask.',
+      start: 'Start',
+      ownerGone: 'The person these accounts belong to is no longer in the household.',
+      keep: 'Keep these accounts',
+    },
+    transfers: {
+      from: (name: string) => `To transfer from ${name}`,
+      then: (name: string) => `Then from ${name}`,
+      none: 'Nothing to transfer this month.',
+      before: (day: string) => `Before ${day}.`,
+      joint: 'Joint account',
+      share: (due: string, paid: string | null) =>
+        paid
+          ? `Your share of the household, ${due}, minus ${paid} already paid from your accounts.`
+          : `Your share of the household, ${due}.`,
+      direct: (items: readonly string[]) => `Including ${list.format(items)}, directly.`,
+      directItem: (amount: string, name: string) => `${amount} to ${name}`,
+      covers: (items: readonly string[]) => `For ${list.format(items)}.`,
+      received: (amount: string) =>
+        `You pay more than your share of the household: ${amount} to receive.`,
+      left: (name: string) => `Left in ${name}`,
+      leftHint: (income: string) =>
+        `Out of ${income} of income, once everything is paid and moved.`,
+      missing: (amount: string, name: string) =>
+        `${name} is ${amount} short every month. Lower a transfer or an expense.`,
+      incomeMissing: "Your income hasn't been entered: what's left is wrong for now.",
+      fillIncome: 'Enter my income',
+      parts: {
+        household: 'Household, your share',
+        spending: 'Personal expenses',
+        savings: 'Savings',
+        investments: 'Investments',
+        rest: 'Left',
+      },
+    },
+    accounts: {
+      kinds: { current: 'Current account', savings: 'Savings', investment: 'Investment' },
+      main: 'Main account',
+      left: 'left per month',
+      gets: 'received per month',
+      empty: 'No transactions.',
+      edit: (name: string) => `Edit ${name}`,
+      income: 'Net income',
+      incomeFrom: 'from the household',
+      received: 'Household repayment',
+      householdCharge: 'household bill',
+      toJoint: 'Your share of the household',
+      toJointHint: 'calculated transfer',
+      computed: 'Calculated transfer',
+      from: (name: string) => `from ${name}`,
+      to: (name: string) => `to ${name}`,
+      otherIncome: 'income',
+      spending: 'expense',
+      add: 'Add an account',
+      addMove: 'Transaction',
+    },
+    accountForm: {
+      newTitle: 'New account',
+      editTitle: 'Edit account',
+      name: 'Name',
+      placeholder: 'E.g. Savings account',
+      kind: 'Type',
+      hints: {
+        current: 'Money passes through: expenses or transfers leave from it.',
+        savings: 'What goes in is set aside, not spent.',
+        investment: 'Shares, funds: what goes in is invested, not spent.',
+      },
+      kindLocked: "This account is already in use: its type can't change.",
+      main: 'Main account: it receives the income and funds the others',
+      error: 'Give this account a name',
+      add: 'Add account',
+      save: 'Save',
+      delete: 'Delete account',
+      deleteTitle: (name: string) => `Delete “${name}”?`,
+      deleteText: (moves: number, charges: number) => {
+        const parts = [
+          moves === 0
+            ? ''
+            : moves === 1
+              ? 'Its transaction goes too.'
+              : `Its ${moves} transactions go too.`,
+          charges === 0
+            ? ''
+            : charges === 1
+              ? 'The household bill paid from it moves to the main account.'
+              : `The ${charges} household bills paid from it move to the main account.`,
+        ].filter(Boolean)
+        return parts.length > 0 ? parts.join(' ') : 'Nothing goes through this account.'
+      },
+      deleted: (name: string) => `${name} deleted`,
+    },
+    moveForm: {
+      newTitle: 'New transaction',
+      editTitle: 'Edit transaction',
+      direction: 'Direction',
+      directions: { in: 'Income', out: 'Expense', between: 'Transfer' },
+      placeholder: 'E.g. Mobile',
+      error: 'Give this transaction a name',
+      from: 'From',
+      to: 'To',
+      day: 'Day of the month',
+      noDay: 'No date',
+      hints: {
+        in: 'On top of the net income, already taken from the household.',
+        out: 'An expense of your own. Shared bills go in Bills.',
+        current: 'Money moving between your accounts.',
+        savings: 'Counted as savings, not as an expense.',
+        investment: 'Counted as an investment, not as an expense.',
+      },
+      oneAccount: 'Add another account first.',
+      left: (name: string) => `Left in ${name}`,
+      add: 'Add transaction',
+      save: 'Save',
+      delete: 'Delete transaction',
+      deleted: (label: string) => `${label} deleted`,
+    },
+    goals: {
+      of: (target: string, monthly: string, months: number) =>
+        `of ${target}, or ${monthly} a month over ${months === 1 ? '1 month' : `${months} months`}`,
+      reached: 'Goal reached.',
+      onTrack: (planned: string, end: string, month: string) =>
+        `At ${planned} a month, you're on track: ${end} by the end of ${month}.`,
+      behind: (planned: string, gap: string, pace: string, month: string) =>
+        `At ${planned} a month, you'll be ${gap} short. To finish on time: ${pace} a month until the end of ${month}.`,
+      over: (gap: string) => `The period is over: ${gap} short.`,
+      accounts: (names: readonly string[]) => `Account: ${list.format(names)}.`,
+      noAccount: 'No account counts towards this goal: edit it to choose one.',
+      how: "A box fills in when the month's transfer is marked as done.",
+      cell: (month: string, what: string) => `${month}: ${what}`,
+      nothing: 'nothing',
+      upcoming: 'upcoming',
+      edit: (name: string) => `Edit ${name}`,
+      fix: 'Correct a month',
+      fixTitle: 'What was set aside',
+      fixMonth: 'Month',
+      fixAmount: 'Amount',
+      fixHint: 'Leave empty to use the transfers marked as done.',
+      fixSave: 'Save',
+      cancel: 'Cancel',
+      add: 'Add a goal',
+      empty: 'No goals. Set an amount to put aside each month, and follow it.',
+      needAccount: 'A goal follows a savings or investment account. Add one first.',
+    },
+    goalForm: {
+      newTitle: 'New goal',
+      editTitle: 'Edit goal',
+      monthly: 'To set aside each month',
+      name: 'Name',
+      placeholder: 'E.g. Emergency fund',
+      from: 'From',
+      to: 'To',
+      accounts: 'Accounts that count',
+      total: (total: string, months: number) =>
+        `That's ${total} over ${months === 1 ? '1 month' : `${months} months`}.`,
+      errorName: 'Give this goal a name',
+      errorPeriod: 'The end is before the start',
+      errorAccounts: 'Choose at least one account',
+      add: 'Add goal',
+      save: 'Save',
+      delete: 'Delete goal',
+      deleted: (name: string) => `${name} deleted`,
+    },
   },
 
   importSheet: {
@@ -354,6 +538,8 @@ export const en: Messages = {
     replace: 'Replace',
     exportFirst: 'Export my data first',
     cancel: 'Cancel',
+    personalReplaced: 'Your personal accounts will be replaced too.',
+    personalKept: 'Your personal accounts stay as they are.',
     replaced: 'Data imported',
     errorTitle: "Can't import",
     errorKept: "Your current data hasn't been changed.",
@@ -382,6 +568,8 @@ export const en: Messages = {
     resume: 'Resume',
     local: 'Nothing goes through the internet: the code passes straight from a screen to a camera.',
     done: 'Done',
+    personal: 'Include my personal accounts',
+    personalHint: 'Only tick this if the other device is yours.',
     receiveTitle: 'Receive from another device',
     receiveSteps:
       'On the other device: Settings, then “Send my data”. Point at its screen and keep the whole code in view.',
@@ -402,6 +590,7 @@ export const en: Messages = {
     title: 'Erase everything?',
     text: (charges: string) =>
       `The incomes, the names, the history and ${charges} will be deleted from this device. Nothing is kept anywhere else: this cannot be undone.`,
+    personal: 'Your personal accounts too.',
     charges: (n: number) => (n === 0 ? 'the categories' : n === 1 ? 'the bill' : `the ${n} bills`),
     confirm: 'Erase everything',
   },

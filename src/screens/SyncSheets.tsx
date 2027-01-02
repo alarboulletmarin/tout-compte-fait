@@ -3,6 +3,7 @@ import { useI18n } from '../i18n/i18n'
 import { useStore } from '../storage/store'
 import { encodeFrames, Receiver } from '../storage/sync'
 import type { ExportFile } from '../storage/transfer'
+import { Checkbox } from '../ui/Checkbox'
 import { WarningIcon } from '../ui/icons'
 import type { QrImage } from '../ui/qr'
 import { Sheet } from '../ui/Sheet'
@@ -15,7 +16,8 @@ const FRAME_MS = 250
 /** Appareil « parent » : montre les données en code QR animé, que l'autre appareil filme. */
 export function SendSheet(props: { onClose: () => void }) {
   const { t } = useI18n()
-  const { data } = useStore()
+  const { data, personal } = useStore()
+  const [joined, setJoined] = useState(false)
   const [images, setImages] = useState<QrImage[] | 'failed' | null>(null)
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -24,14 +26,17 @@ export function SendSheet(props: { onClose: () => void }) {
   useEffect(() => {
     let active = true
     // Le générateur de QR n'est chargé qu'à l'ouverture de cette feuille
-    Promise.all([encodeFrames(data), import('../ui/qr')]).then(
+    Promise.all([
+      encodeFrames(data, new Date(), joined ? personal : null),
+      import('../ui/qr'),
+    ]).then(
       ([frames, { qrImages }]) => active && setImages(qrImages(frames)),
       () => active && setImages('failed'),
     )
     return () => {
       active = false
     }
-  }, [data])
+  }, [data, personal, joined])
 
   const count = Array.isArray(images) ? images.length : 0
   useEffect(() => {
@@ -84,6 +89,18 @@ export function SendSheet(props: { onClose: () => void }) {
         <p className="sheet__text" role="status">
           {t.sync.preparing}
         </p>
+      )}
+      {personal && (
+        <Checkbox
+          checked={joined}
+          onChange={(next) => {
+            setImages(null)
+            setJoined(next)
+          }}
+          hint={t.sync.personalHint}
+        >
+          {t.sync.personal}
+        </Checkbox>
       )}
       <p className="sheet__text">{t.sync.local}</p>
       <button type="button" className="button button--primary" onClick={props.onClose}>

@@ -8,7 +8,7 @@ import { useStore } from '../storage/store'
 import { PlusIcon, TrashIcon } from '../ui/icons'
 import { Impact } from '../ui/Impact'
 import { FieldError } from '../ui/Notes'
-import { TabScreen } from '../ui/Screens'
+import { SubScreen } from '../ui/Screens'
 import { Shape } from '../ui/Shape'
 import { Sheet } from '../ui/Sheet'
 import { useToast } from '../ui/Toast'
@@ -33,9 +33,14 @@ export function Household() {
   }
 
   return (
-    <TabScreen title={t.nav.household} kicker={t.household.kicker} className="household">
+    <SubScreen
+      title={t.nav.household}
+      back="/settings"
+      backLabel={t.categories.back}
+      className="household"
+    >
       <div className="stack stack--6">
-        <h1 className="lead">{t.household.title}</h1>
+        <h2 className="lead">{t.household.title}</h2>
         <p className="caption-13">{t.household.hint}</p>
       </div>
       {members.map((member, i) => (
@@ -60,7 +65,7 @@ export function Household() {
         <span className="num">{euros(total)}</span>
       </div>
       {removing && <RemoveSheet id={removing} onClose={() => setRemoving(null)} />}
-    </TabScreen>
+    </SubScreen>
   )
 }
 

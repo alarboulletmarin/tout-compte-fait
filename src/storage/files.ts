@@ -1,13 +1,16 @@
 import type { AppData } from '../domain/data'
+import type { Personal } from '../domain/personal'
 import { exportFileName, serializeExport } from './transfer'
 
-function exportFile(data: AppData): File {
-  return new File([serializeExport(data)], exportFileName(), { type: 'application/json' })
+// `personal` : « Mes comptes », ou null pour n'exporter que le foyer
+function exportFile(data: AppData, personal: Personal | null): File {
+  const text = serializeExport(data, new Date(), personal)
+  return new File([text], exportFileName(), { type: 'application/json' })
 }
 
 /** Enregistre l'export dans les téléchargements. */
-export function downloadExport(data: AppData): void {
-  const file = exportFile(data)
+export function downloadExport(data: AppData, personal: Personal | null): void {
+  const file = exportFile(data, personal)
   const url = URL.createObjectURL(file)
   const link = Object.assign(document.createElement('a'), { href: url, download: file.name })
   link.click()
@@ -20,10 +23,10 @@ export function downloadExport(data: AppData): void {
  * ou téléchargement si le navigateur ne sait pas partager de fichier.
  * Renvoie false quand on s'est rabattu sur le téléchargement.
  */
-export async function shareExport(data: AppData): Promise<boolean> {
-  const file = exportFile(data)
+export async function shareExport(data: AppData, personal: Personal | null): Promise<boolean> {
+  const file = exportFile(data, personal)
   if (!navigator.canShare?.({ files: [file] })) {
-    downloadExport(data)
+    downloadExport(data, personal)
     return false
   }
   try {
@@ -32,7 +35,7 @@ export async function shareExport(data: AppData): Promise<boolean> {
   } catch (error) {
     // Partage annulé par l'utilisateur : rien à faire. Tout autre échec : téléchargement.
     if (error instanceof DOMException && error.name === 'AbortError') return true
-    downloadExport(data)
+    downloadExport(data, personal)
     return false
   }
 }

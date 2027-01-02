@@ -20,4 +20,8 @@
 - Une date de prochain prélèvement par charge, facultative : l'app en déduit les suivantes
 - Marquer un virement comme fait, avec son jour
 - Changer un montant à partir d'un mois choisi, sans toucher aux virements déjà faits
+- Mes comptes : vos comptes à vous, ce qu'il faut virer de l'un à l'autre, et ce qu'il vous reste une fois tout payé
+- Épargne et placements comptés à part des dépenses, et des objectifs suivis mois par mois
+- Vos comptes personnels restent sur votre appareil : ni le récap, ni un envoi ne les montrent sans votre accord
+- Le foyer se modifie depuis les Réglages
 - Ce que vos virements mettent de côté pour les charges trimestrielles et annuelles, et ce qui peut manquer la première fois

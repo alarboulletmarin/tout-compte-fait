@@ -473,6 +473,7 @@ p {
 }
 
 .segment[aria-pressed='true'],
+.segment[aria-current='page'],
 .chip[aria-pressed='true'] {
   border-color: var(--ink);
   background: var(--ink);
@@ -1898,6 +1899,212 @@ button.group__row {
   gap: 6px;
 }
 
+/* ---------- Mes comptes ---------- */
+
+.accounts {
+  gap: 28px;
+  padding: 20px 24px 0;
+}
+.screen > .accounts--list {
+  padding-bottom: 96px; /* place pour le bouton Mouvement */
+}
+.accounts__setup {
+  gap: 24px;
+}
+.accounts__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+.accounts__sources {
+  gap: 28px;
+}
+.accounts__from {
+  padding-bottom: 12px;
+}
+.accounts__transfer {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.accounts__transfer .transfer {
+  gap: 12px;
+}
+.accounts__amount {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.accounts__why {
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.accounts__transfer .mark {
+  align-self: flex-start;
+}
+.accounts__ends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.amount-xl--short,
+.row__amount--short {
+  color: var(--danger);
+}
+
+/* Où part le revenu : une trame par poste */
+.use--household {
+  background: var(--ink);
+}
+.use--spending {
+  background: var(--hatch);
+}
+.use--savings {
+  background: repeating-linear-gradient(0deg, var(--ink) 0 1.5px, transparent 1.5px 5px);
+}
+.use--investments {
+  background: radial-gradient(circle, var(--ink) 1.4px, transparent 1.8px) 0 0 / 6px 6px;
+}
+.use-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.use-row__swatch {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+}
+.use-row__label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.use-row__share {
+  width: 52px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.wallet {
+  min-height: 60px;
+}
+.wallet__name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.wallet__name svg {
+  flex-shrink: 0;
+}
+.wallet__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.wallet__empty {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+/* Une ligne calculée n'a pas de chevron : sa place reste, les montants s'alignent */
+.row__gap {
+  width: 16px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.check__label {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.check[aria-checked='true'] .checkbox {
+  border: 0;
+  background: var(--ink);
+  color: var(--bg);
+}
+.check:disabled,
+.fieldset:disabled .segment {
+  cursor: default;
+  opacity: 0.6;
+}
+.button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.goal__head {
+  margin: -6px 0;
+}
+.goal__title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.goal__edit {
+  margin-right: -12px;
+}
+.goal__months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 8px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.goal__month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.goal__month--now {
+  font-weight: 600;
+  color: var(--ink);
+}
+/* Plein : tenu ; hachuré : en partie ; tirets : rien ; trait fin : à venir */
+.goal__cell {
+  width: 100%;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.goal__month--now .goal__cell--open {
+  border-color: var(--ink);
+}
+.goal__cell--full {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.goal__cell--part {
+  border-color: var(--ink);
+  background: var(--hatch);
+}
+.goal__cell--missed {
+  border: 1px dashed var(--muted);
+}
+.goal__verdict {
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.goal__fix {
+  align-self: flex-start;
+}
+
 .deskbar,
 .nav__brand,
 .nav__local {
@@ -1933,6 +2140,17 @@ button.group__row {
     max-width: none;
     padding: 32px 40px 32px;
   }
+  /* Mes comptes : virements à gauche, ce qui reste à droite */
+  .screen--tab > main.accounts--wide {
+    max-width: 960px;
+  }
+  .accounts--wide .accounts__columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px;
+  }
+  .accounts--wide > .segmented {
+    max-width: 420px;
+  }
   .screen--tab > .nav {
     padding: 8px 160px calc(24px + var(--safe-bottom));
   }
@@ -1965,6 +2183,9 @@ button.group__row {
   .screen--tab:has(.dashboard-screen) > .deskbar {
     max-width: none;
     padding: 40px 48px 0;
+  }
+  .screen--tab:has(.accounts--wide) > .deskbar {
+    max-width: 960px;
   }
   .deskbar__title {
     font-size: 22px;

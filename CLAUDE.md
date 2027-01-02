@@ -8,7 +8,7 @@ Répartir les charges fixes d'un foyer de **deux** personnes au prorata de leurs
 
 - Gratuit, sans compte, sans serveur, sans pistage. 100 % front, hors ligne, PWA installable.
 - Données sur l'appareil (IndexedDB). Seules sorties : export/import JSON, partage du récap en texte, envoi vers un autre appareil par QR animé (caméra, sans réseau).
-- AGPL-3.0. Hors périmètre v1 : dépenses variables, épargne, plus de 2 membres.
+- AGPL-3.0. Hors périmètre v1 : dépenses variables, projections et rendements.
 
 ## Stack
 
@@ -53,6 +53,8 @@ Calcul en **centimes entiers** :
 Mois et dates (`src/domain/schedule.ts`, règles dans `REFONTE-V1.md` §3) : la date d'une charge dit quand elle tombe, jamais combien virer. Passer par `chargesIn(charges, mois)` avant `computeSplit` : une charge peut ne pas avoir commencé, ou changer de montant à partir d'un mois. Mois passés gardés, mois à venir projetés, jamais enregistrés.
 
 Jeu de référence (tests) : revenus 2 300 / 1 948 → T 1 628,27, dûs 881,60 / 746,67, virements 765,62 / 665,67.
+
+« Mes comptes » (`src/domain/personal.ts`, règles dans `REFONTE-V1.md` §3) : les comptes d'un seul membre, sur son appareil. Stockés à part (clé `personal`, leur propre version de schéma), jamais dans `AppData`, et absents des exports sauf choix explicite. Rien n'y est ressaisi du foyer. Le virement au joint garde sa marque « fait » dans l'historique du foyer.
 
 ## Design
 

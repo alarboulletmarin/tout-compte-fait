@@ -21,6 +21,7 @@ Gratuit, sans compte, sans serveur, sans pistage. Les données restent sur l'app
 - **Charges mensuelles, trimestrielles ou annuelles**, payées depuis le joint ou depuis le compte de l'un des deux.
 - **Mois par mois.** Chaque charge peut avoir sa date : l'app dit avant quel jour virer, ce qui tombe et quand, et montre l'année entière. Un montant peut changer à partir d'un mois choisi.
 - **Remboursement direct** quand l'un paie déjà plus que sa part : il ne vire rien, l'autre vire le joint et le rembourse.
+- **Mes comptes.** Chacun peut décrire ses propres comptes (courants, épargne, placements) : l'app reprend son revenu, ses charges du foyer et son virement au joint, puis dit quoi virer d'un compte à l'autre, ce qui reste, et où en sont ses objectifs d'épargne.
 - **Récap à envoyer** par message, export et import d'un simple fichier JSON.
 - **Hors ligne et installable** (PWA), en français et en anglais, thèmes clair et sombre, du téléphone à l'ordinateur.
 
@@ -35,9 +36,13 @@ Tout est calculé en centimes entiers, sans virgule flottante :
 
 La somme des virements est toujours égale aux charges payées par le joint. Cet invariant est vérifié par des tests de propriété sur des milliers de foyers aléatoires (`src/domain/split.test.ts`).
 
+## Mes comptes
+
+Un mouvement va d'un compte à un autre, ou de ou vers l'extérieur. Ce qu'il est se déduit du compte d'arrivée : vers l'extérieur, une dépense ; vers un compte d'épargne ou un PEA, de l'argent mis de côté. Le compte principal vire aux autres comptes courants exactement ce qui en part (`src/domain/personal.ts`).
+
 ## Vie privée
 
-Aucun compte, aucun serveur, aucune mesure d'audience. Les données vivent dans IndexedDB, sur l'appareil ; elles n'en sortent que si vous exportez un fichier, envoyez le récap ou les passez à un autre appareil par code QR (d'écran à caméra, sans réseau).
+Aucun compte, aucun serveur, aucune mesure d'audience. Les données vivent dans IndexedDB, sur l'appareil ; elles n'en sortent que si vous exportez un fichier, envoyez le récap ou les passez à un autre appareil par code QR (d'écran à caméra, sans réseau). « Mes comptes » sont gardés à part du foyer : le récap ne les montre jamais, un export ou un envoi ne les joint que si vous le demandez.
 
 ## Développement
 

@@ -89,10 +89,25 @@ export const ChargesIcon = () => (
   </Svg>
 )
 
-export const HouseholdIcon = () => (
-  <Svg size={22} stroke={1.5}>
-    <path d="M4 11l8-6 8 6v9H4z" />
-    <path d="M10 20v-5h4v5" />
+/** Les types de comptes personnels : carte, coffre, courbe. Les formes pleines restent aux membres. */
+export const CardIcon = ({ size = 22 }: { size?: number }) => (
+  <Svg size={size} stroke={1.5}>
+    <rect x="3" y="6" width="18" height="13" rx="2" />
+    <path d="M3 11h18M7 15h3" />
+  </Svg>
+)
+
+export const SafeIcon = ({ size = 22 }: { size?: number }) => (
+  <Svg size={size} stroke={1.5}>
+    <rect x="4" y="4" width="16" height="15" rx="2" />
+    <circle cx="12" cy="11.5" r="3" />
+    <path d="M12 8.5v1M7 19v2M17 19v2" />
+  </Svg>
+)
+
+export const CurveIcon = ({ size = 22 }: { size?: number }) => (
+  <Svg size={size} stroke={1.5}>
+    <path d="M4 4v16h16M8 15l4-4 3 2 5-6" />
   </Svg>
 )
 

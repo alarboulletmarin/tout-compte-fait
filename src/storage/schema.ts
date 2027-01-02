@@ -86,7 +86,7 @@ export function migrate(data: unknown, fromVersion: number): unknown {
   return data
 }
 
-const FREQUENCIES: readonly Frequency[] = ['monthly', 'quarterly', 'yearly']
+export const FREQUENCIES: readonly Frequency[] = ['monthly', 'quarterly', 'yearly']
 /** Validation stricte : la moindre anomalie rejette tout. */
 export function validateData(input: unknown): AppData {
   const data = record(input, 'data', [...CONTENT_KEYS, 'history'])
@@ -207,7 +207,7 @@ function terms(c: Record<string, unknown>, due: unknown, where: string): ChargeT
   }
 }
 
-function day(input: unknown, where: string): Day {
+export function day(input: unknown, where: string): Day {
   if (typeof input !== 'string' || !isDay(input)) fail(where, 'jour attendu, AAAA-MM-JJ')
   return input
 }
@@ -223,38 +223,38 @@ export function record(input: unknown, where: string, keys: readonly string[]) {
   return input
 }
 
-function isObject(input: unknown): input is Record<string, unknown> {
+export function isObject(input: unknown): input is Record<string, unknown> {
   return typeof input === 'object' && input !== null && !Array.isArray(input)
 }
 
-function list(input: unknown, where: string): unknown[] {
+export function list(input: unknown, where: string): unknown[] {
   if (!Array.isArray(input)) fail(where, 'liste attendue')
   return input
 }
 
-function text(input: unknown, where: string, allowEmpty = false): string {
+export function text(input: unknown, where: string, allowEmpty = false): string {
   if (typeof input !== 'string') fail(where, 'texte attendu')
   if (!allowEmpty && input.trim() === '') fail(where, 'texte vide')
   return input
 }
 
-function cents(input: unknown, where: string, min: number): number {
+export function cents(input: unknown, where: string, min: number): number {
   if (typeof input !== 'number' || !Number.isSafeInteger(input) || input < min) {
     fail(where, `centimes entiers ≥ ${min} attendus`)
   }
   return input
 }
 
-function oneOf<T extends string>(input: unknown, values: readonly T[], where: string): T {
+export function oneOf<T extends string>(input: unknown, values: readonly T[], where: string): T {
   if (!values.includes(input as T)) fail(where, `valeur inconnue ${JSON.stringify(input)}`)
   return input as T
 }
 
-function unique(items: readonly { id: string }[], where: string): void {
+export function unique(items: readonly { id: string }[], where: string): void {
   const ids = new Set(items.map((i) => i.id))
   if (ids.size !== items.length) fail(where, 'identifiants en double')
 }
 
-function fail(where: string, why: string): never {
+export function fail(where: string, why: string): never {
   throw new InvalidDataError(`${where} : ${why}`)
 }
