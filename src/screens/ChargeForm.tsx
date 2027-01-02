@@ -10,8 +10,16 @@ import {
   nextOccurrence,
   sameTerms,
 } from '../domain/schedule'
+import { routeOf } from '../domain/personal'
 import { computeSplit, MONTHS } from '../domain/split'
-import type { AccountRef, Charge, ChargeTerms, Day, Frequency } from '../domain/types'
+import {
+  memberAccount,
+  type AccountRef,
+  type Charge,
+  type ChargeTerms,
+  type Day,
+  type Frequency,
+} from '../domain/types'
 import { useI18n } from '../i18n/i18n'
 import { useStore } from '../storage/store'
 import { Amounts } from '../ui/Amounts'
@@ -43,7 +51,7 @@ export function ChargeForm({ id }: { id?: string }) {
 
 function Form({ existing }: { existing?: Charge }) {
   const { t, euros, parse, monthName } = useI18n()
-  const { data, today, month, update } = useStore()
+  const { data, today, month, update, personal, updatePersonal } = useStore()
   const toast = useToast()
   // Exemple choisi dans la liste vide : libellé et catégorie pré-remplis
   const example = t.examples[Number(new URLSearchParams(useSearch()).get('example') ?? -1)]
@@ -60,6 +68,10 @@ function Form({ existing }: { existing?: Charge }) {
   const [label, setLabel] = useState(existing?.label ?? example?.label ?? '')
   const [frequency, setFrequency] = useState<Frequency>(existing?.frequency ?? 'monthly')
   const [paidFrom, setPaidFrom] = useState<AccountRef>(existing?.paidFrom ?? 'joint')
+  // « Mes comptes » : lequel de mes comptes courants paie cette charge
+  const [route, setRoute] = useState(personal ? routeOf(personal, existing?.id ?? '') : '')
+  const wallets = personal?.accounts.filter((a) => a.kind === 'current') ?? []
+  const routed = personal && paidFrom === memberAccount(personal.owner) && wallets.length > 1
   const [categoryId, setCategoryId] = useState(existing ? existing.categoryId : exampleCategory)
   const shownNext = (existing && nextOccurrence(existing, today)) ?? ''
   const [next, setNext] = useState<Day | ''>(shownNext)
@@ -98,6 +110,9 @@ function Form({ existing }: { existing?: Charge }) {
           )
         : [...d.charges, charge],
     }))
+    if (routed) {
+      updatePersonal((p) => p && { ...p, routes: { ...p.routes, [charge.id]: route } })
+    }
     navigate('/charges', { replace: true })
     if (from) toast({ message: t.terms.saved(charge.label, monthName(from)) })
   }
@@ -228,6 +243,26 @@ function Form({ existing }: { existing?: Charge }) {
                 ))}
               </div>
             </fieldset>
+          )}
+
+          {routed && (
+            <div className="field">
+              <label htmlFor={`${ids}-route`} className="field__label">
+                {t.form.route}
+              </label>
+              <select
+                id={`${ids}-route`}
+                className="input select"
+                value={route}
+                onChange={(e) => setRoute(e.target.value)}
+              >
+                {wallets.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
 
           <div className="field">

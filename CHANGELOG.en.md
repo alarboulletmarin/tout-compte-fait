@@ -20,4 +20,8 @@
 - An optional next payment date for each bill: the app works out the following ones
 - Mark a transfer as done, with its day
 - Change an amount from the month you choose, without touching transfers already made
+- My accounts: your own accounts, what to move from one to another, and what's left once everything is paid
+- Savings and investments counted apart from expenses, and goals followed month by month
+- Your personal accounts stay on your device: neither the summary nor a transfer shows them without your say-so
+- The household is now edited from Settings
 - What your transfers set aside for quarterly and yearly bills, and what may be missing the first time

@@ -9,7 +9,8 @@ import { syncSupported } from '../storage/sync'
 import { TabScreen } from '../ui/Screens'
 import { applyTheme } from '../ui/theme'
 import { useToast } from '../ui/Toast'
-import { EraseSheet, useImportFlow } from './DataSheets'
+import { useNames } from './common'
+import { EraseSheet, ExportSheet, useImportFlow } from './DataSheets'
 import { ReceiveSheet, SendSheet } from './SyncSheets'
 
 const REPOSITORY = 'https://github.com/alarboulletmarin/tout-compte-fait'
@@ -18,9 +19,12 @@ const LANGUAGE_NAMES = { 'fr-FR': 'Français', 'en-GB': 'English' } as const
 
 export function Settings() {
   const { t, locale, setLocale } = useI18n()
-  const { data } = useStore()
+  const { data, personal } = useStore()
+  const names = useNames()
   const toast = useToast()
   const [theme, setTheme] = useState(() => readPref('theme', THEMES, 'system'))
+  // L'export en attente : avec ou sans « Mes comptes » ?
+  const [exporting, setExporting] = useState<'file' | 'share' | null>(null)
   const [erasing, setErasing] = useState(false)
   const [sync, setSync] = useState<'send' | 'receive' | null>(null)
   const importFlow = useImportFlow({ confirm: true })
@@ -31,15 +35,17 @@ export function Settings() {
     applyTheme(next)
   }
 
-  function exportData() {
-    downloadExport(data)
+  async function exportTo(target: 'file' | 'share', withPersonal: boolean) {
+    setExporting(null)
+    const joined = withPersonal ? personal : null
+    if (target === 'file') downloadExport(data, joined)
+    // Sans partage de fichier, on s'est rabattu sur le téléchargement
+    else if (await shareExport(data, joined)) return
     toast({ message: t.settings.exported })
   }
 
-  async function sendTo() {
-    // Sans partage de fichier, on s'est rabattu sur le téléchargement
-    if (!(await shareExport(data))) toast({ message: t.settings.exported })
-  }
+  const askExport = (target: 'file' | 'share') =>
+    personal ? setExporting(target) : void exportTo(target, false)
 
   return (
     <TabScreen title={t.nav.settings} kicker={t.settings.kicker} className="settings">
@@ -78,6 +84,10 @@ export function Settings() {
       </Section>
 
       <Section id="organisation" title={t.settings.organisation}>
+        <Link href="/household" className="group__row">
+          <span>{t.nav.household}</span>
+          <span className="group__value">{t.list(names)}</span>
+        </Link>
         <Link href="/settings/categories" className="group__row">
           <span>{t.settings.categories}</span>
           <span className="group__value">{data.categories.length}</span>
@@ -85,14 +95,14 @@ export function Settings() {
       </Section>
 
       <Section id="data" title={t.settings.data}>
-        <button type="button" className="group__row" onClick={exportData}>
+        <button type="button" className="group__row" onClick={() => askExport('file')}>
           <span>{t.settings.export}</span>
           <span className="group__value">{t.settings.exportHint}</span>
         </button>
         <button type="button" className="group__row" onClick={importFlow.pick}>
           <span>{t.settings.import}</span>
         </button>
-        <button type="button" className="group__row" onClick={sendTo}>
+        <button type="button" className="group__row" onClick={() => askExport('share')}>
           <span>{t.settings.sendTo}</span>
         </button>
         <button
@@ -129,6 +139,12 @@ export function Settings() {
       <p className="settings__promise">{t.settings.promise}</p>
 
       {importFlow.element}
+      {exporting && (
+        <ExportSheet
+          onChoose={(all) => void exportTo(exporting, all)}
+          onClose={() => setExporting(null)}
+        />
+      )}
       {sync === 'send' && <SendSheet onClose={() => setSync(null)} />}
       {sync === 'receive' && (
         <ReceiveSheet

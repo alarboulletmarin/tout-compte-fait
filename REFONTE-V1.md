@@ -64,6 +64,19 @@ Rien de ce qui suit ne change le calcul ci-dessus : les virements restent les m�
 - **Mis de côté** : pour les charges trimestrielles et annuelles du joint. Si les mois connus de l'app ne couvrent pas toute la période, elle dit ce qui peut manquer, sans modifier les virements.
 - **Mois passés** gardés tels quels, **mois à venir** projetés à la lecture, jamais enregistrés.
 
+### Mes comptes (ajouté depuis)
+
+Les comptes d'une seule personne du foyer, pour savoir quoi virer de l'un à l'autre. Rien ne change au calcul partagé.
+
+- **Comptes** : courant, épargne ou placement. Un compte courant est le principal : il reçoit le revenu et alimente les autres.
+- **Mouvement** : montant, fréquence, départ, arrivée. Sans départ, un revenu ; sans arrivée, une dépense ; vers l'épargne ou un placement, ni l'un ni l'autre. L'argent ne part que d'un compte courant.
+- **Repris du foyer**, jamais ressaisi : le revenu, les charges payées par la personne, son virement au joint. Une charge du foyer part du principal, ou d'un autre de ses comptes courants.
+- **Virement calculé** : un autre compte courant reçoit du principal ce qui en part, moins ce qui y entre. Un seul virement par couple de comptes.
+- **Reste** = revenus − part du foyer − dépenses − épargne − placements, au centime près.
+- **Objectif** : un montant par mois, une période, les comptes qui comptent. Un mois compte quand son virement est marqué comme viré, ou par le montant corrigé à la main. Un mois manqué se répartit sur ceux qui restent.
+- **Vie privée** : stockés à part du foyer. Le récap ne les montre jamais ; export, « Envoyer vers… » et code QR ne les joignent que sur demande. Un import sans eux laisse en place ceux de l'appareil.
+- **Navigation** : l'onglet Comptes prend la place de Foyer, qui passe dans Réglages : six onglets ne tiennent pas sur 320 px.
+
 ### Jeu de données de référence (pour les tests)
 
 Revenus : 2 300 € et 1 948 € (parts 54,1 % et 45,9 %).
@@ -252,5 +265,5 @@ Une phase = une PR. Chaque phase se termine avec :
 - ~~Historique mois par mois.~~ Ajouté depuis, puis étendu aux mois à venir : écrans Mois et Année (§3, « Mois et dates »).
 - Dépenses variables ou ponctuelles.
 - ~~Synchronisation entre appareils (QR animé, parent/enfant).~~ Ajoutée depuis : l'appareil parent affiche un QR animé, l'enfant le filme et remplace ses données (Réglages › Autre appareil).
-- Épargne et projections.
-- Plus de 2 membres.
+- ~~Épargne.~~ Ajoutée depuis, dans « Mes comptes » (§3). Les projections et rendements restent hors périmètre.
+- ~~Plus de 2 membres.~~ Ajouté depuis : jusqu'à six.

@@ -1,4 +1,5 @@
 import type { AppData } from '../domain/data'
+import type { Personal } from '../domain/personal'
 import { SCHEMA_VERSION } from './schema'
 import { buildExport, parseExport, type ExportFile } from './transfer'
 
@@ -30,8 +31,12 @@ export const syncSupported = () =>
   typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined'
 
 /** Toutes les trames à faire défiler pour envoyer ces données. */
-export async function encodeFrames(data: AppData, now = new Date()): Promise<string[]> {
-  const json = new TextEncoder().encode(JSON.stringify(buildExport(data, now)))
+export async function encodeFrames(
+  data: AppData,
+  now = new Date(),
+  personal: Personal | null = null,
+): Promise<string[]> {
+  const json = new TextEncoder().encode(JSON.stringify(buildExport(data, now, personal)))
   const packed = await deflate(json)
   const session = crc32(packed).toString(16).toUpperCase().padStart(8, '0')
   const body = base45Encode(packed)

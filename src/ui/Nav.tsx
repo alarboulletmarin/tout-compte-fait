@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'wouter'
 import { useI18n } from '../i18n/i18n'
-import { ChargesIcon, HouseholdIcon, MonthIcon, SettingsIcon, YearIcon } from './icons'
+import { CardIcon, ChargesIcon, MonthIcon, SettingsIcon, YearIcon } from './icons'
 
 export function Nav() {
   const { t } = useI18n()
@@ -10,7 +10,7 @@ export function Nav() {
     ['/', t.nav.month, <MonthIcon key="i" />],
     ['/year', t.nav.year, <YearIcon key="i" />],
     ['/charges', t.nav.charges, <ChargesIcon key="i" />],
-    ['/household', t.nav.household, <HouseholdIcon key="i" />],
+    ['/accounts', t.nav.accounts, <CardIcon key="i" />],
     ['/settings', t.nav.settings, <SettingsIcon key="i" />],
   ]
   return (

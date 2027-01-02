@@ -19,7 +19,7 @@ type ImportState =
 // eslint-disable-next-line react-refresh/only-export-components
 export function useImportFlow({ confirm }: { confirm: boolean }) {
   const { t } = useI18n()
-  const { update } = useStore()
+  const { update, updatePersonal } = useStore()
   const [, navigate] = useLocation()
   const toast = useToast()
   const input = useRef<HTMLInputElement>(null)
@@ -48,6 +48,9 @@ export function useImportFlow({ confirm }: { confirm: boolean }) {
 
   function replace(file: ExportFile) {
     update(() => file.data)
+    // Sans comptes personnels dans le fichier, ceux de l'appareil restent
+    const { personal } = file
+    if (personal) updatePersonal(() => personal)
     setState(null)
     navigate('/', { replace: true })
     toast({ message: t.importSheet.replaced })
@@ -87,7 +90,7 @@ function ConfirmSheet(props: {
   onClose: () => void
 }) {
   const { t, locale } = useI18n()
-  const { data } = useStore()
+  const { data, personal } = useStore()
   const { household, charges } = props.file.data
   const names = household.members.map((m, i) => m.name.trim() || t.memberFallback(i))
   const date = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' }).format(
@@ -110,6 +113,8 @@ function ConfirmSheet(props: {
       </div>
       <p className="sheet__text">
         {props.device ? t.importSheet.warningDevice : t.importSheet.warning}
+        {personal &&
+          ` ${props.file.personal ? t.importSheet.personalReplaced : t.importSheet.personalKept}`}
       </p>
       <div className="stack stack--8">
         <button type="button" className="button button--primary" onClick={props.onReplace}>
@@ -118,7 +123,7 @@ function ConfirmSheet(props: {
         <button
           type="button"
           className="button button--secondary"
-          onClick={() => downloadExport(data)}
+          onClick={() => downloadExport(data, personal)}
         >
           {t.importSheet.exportFirst}
         </button>
@@ -156,7 +161,7 @@ function ErrorSheet(props: { onRetry: () => void; onClose: () => void }) {
 
 export function EraseSheet(props: { open: boolean; onClose: () => void }) {
   const { t } = useI18n()
-  const { data, reset } = useStore()
+  const { data, personal, reset } = useStore()
   const [, navigate] = useLocation()
 
   async function erase() {
@@ -169,12 +174,15 @@ export function EraseSheet(props: { open: boolean; onClose: () => void }) {
       <h2 id="erase-title" className="sheet__title">
         {t.eraseSheet.title}
       </h2>
-      <p className="sheet__text">{t.eraseSheet.text(t.eraseSheet.charges(data.charges.length))}</p>
+      <p className="sheet__text">
+        {t.eraseSheet.text(t.eraseSheet.charges(data.charges.length))}
+        {personal && ` ${t.eraseSheet.personal}`}
+      </p>
       <div className="stack stack--8">
         <button
           type="button"
           className="button button--secondary"
-          onClick={() => downloadExport(data)}
+          onClick={() => downloadExport(data, personal)}
         >
           {t.importSheet.exportFirst}
         </button>
@@ -183,6 +191,40 @@ export function EraseSheet(props: { open: boolean; onClose: () => void }) {
         </button>
         <button type="button" className="button-plain" onClick={props.onClose} data-autofocus>
           {t.importSheet.cancel}
+        </button>
+      </div>
+    </Sheet>
+  )
+}
+
+/** Avant un export : joindre « Mes comptes » ou non. Le foyer seul d'abord, c'est le choix sûr. */
+export function ExportSheet(props: { onChoose: (all: boolean) => void; onClose: () => void }) {
+  const { t } = useI18n()
+  const text = t.settings.withPersonal
+  return (
+    <Sheet open onClose={props.onClose} labelledBy="export-title">
+      <h2 id="export-title" className="sheet__title">
+        {text.title}
+      </h2>
+      <p className="sheet__text">{text.text}</p>
+      <div className="stack stack--8">
+        <button
+          type="button"
+          className="button button--primary"
+          onClick={() => props.onChoose(false)}
+          data-autofocus
+        >
+          {text.household}
+        </button>
+        <button
+          type="button"
+          className="button button--secondary"
+          onClick={() => props.onChoose(true)}
+        >
+          {text.all}
+        </button>
+        <button type="button" className="button-plain" onClick={props.onClose}>
+          {text.cancel}
         </button>
       </div>
     </Sheet>
